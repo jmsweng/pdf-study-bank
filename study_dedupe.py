@@ -58,7 +58,7 @@ typical typically classic classically commonly common usually often associated a
 """.split())
 
 
-# Abbreviations, expanded so "ALARA" and "as low as reasonably achievable" count as the same words. They come
+# Abbreviations, expanded so "CCB" and "certified cat butler" count as the same words. They come
 # from the library catalog (catalog_books.py collects the abbreviations the books use); add your own here.
 ABBREV = {}
 _ABBREV_MTIME = object()

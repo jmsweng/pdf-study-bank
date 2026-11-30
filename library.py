@@ -272,7 +272,7 @@ def reflow(lines):
 # Chunking
 # ----------------------------------------------------------------------------
 def heading_path(toc, page):
-    """The table-of-contents path in force at the top of a page, e.g. 'Ch. 3 Detectors > 3.2 Gas-filled detectors'.
+    """The table-of-contents path in force at the top of a page, e.g. 'Ch. 3 Toy Physics > 3.2 Feather wand pacing'.
     Of the entries that start on the page itself, only the first heading (and its first subheadings) counts."""
     path, last_on_page = {}, None
     for level, title, pg in toc:

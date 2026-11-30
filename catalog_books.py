@@ -806,7 +806,7 @@ def main():
     ap.add_argument("--extract-only", action="store_true", help="only extract and chunk the text (no LLM)")
     ap.add_argument("--status", action="store_true", help="show what's in the library and exit")
     ap.add_argument("--subject", help="name the subject yourself (otherwise the LLM names it)")
-    ap.add_argument("--exam", help="the exam you're preparing for (used in the difficulty descriptions), e.g. 'CHP exam'")
+    ap.add_argument("--exam", help="the exam you're preparing for (used in the difficulty descriptions), e.g. 'Certified Cat Butler exam'")
     ap.add_argument("--chunk-chars", type=int, default=library.CHUNK_CHARS, help=f"chunk size in characters (default {library.CHUNK_CHARS})")
     ap.add_argument("--rechunk", action="store_true", help="split books into chunks again with --chunk-chars (re-extracts if a better PDF engine is now installed; chunks are read again)")
     ap.add_argument("--reextract", action="store_true", help="re-extract text from every PDF and re-chunk (chunks are read again)")

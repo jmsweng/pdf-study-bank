@@ -68,7 +68,7 @@ NO_LIBRARY_HELP = ("No library yet. Put your PDF books in the books/ folder and 
 
 
 def subject():
-    """The subject of the books as catalog_books.py named it, for use inside sentences ('health physics')."""
+    """The subject of the books as catalog_books.py named it, for use inside sentences ('feline management')."""
     s = LIB.subject().strip()
     if not s:
         return "the subject"
@@ -100,7 +100,7 @@ def angles():
 
 
 # Difficulty scale shown as the slider in the web UI: level -> (short name, audience, what to ask).
-# {subject} and {exam} are filled in from the library catalog (catalog_books.py --exam "CHP exam").
+# {subject} and {exam} are filled in from the library catalog (catalog_books.py --exam "Certified Cat Butler exam").
 DIFFICULTY_SCALE = {
     1: ("Basics", "someone meeting {subject} for the first time",
         "Core definitions and the single most important fact about each concept. Avoid numbers other than the most famous ones."),
@@ -1526,7 +1526,7 @@ const HTML = `
   <div id="libList"></div>
   <div class="lib-grid">
     <div><label class="f" style="margin-top:4px" for="libSubject">Subject (optional)</label><input id="libSubject" placeholder="auto-detected" style="width:100%"></div>
-    <div><label class="f" style="margin-top:4px" for="libExam">Exam name (optional)</label><input id="libExam" placeholder="e.g. CHP exam" style="width:100%"></div>
+    <div><label class="f" style="margin-top:4px" for="libExam">Exam name (optional)</label><input id="libExam" placeholder="e.g. Certified Cat Butler exam" style="width:100%"></div>
     <div><label class="f" style="margin-top:4px" for="libCats">Categories</label><input id="libCats" type="number" min="2" max="40" value="12" style="width:100%"></div>
     <div><label class="f" style="margin-top:4px" for="libWorkers" title="Parallel LLM calls while reading (needs a server with parallel slots)">Workers</label><input id="libWorkers" type="number" min="1" max="8" value="1" style="width:100%"></div>
   </div>
@@ -1539,7 +1539,7 @@ const HTML = `
     <div class="small" style="margin-top:4px">Rename, edit, or delete categories, or paste your own exam outline (one <code>Name: description</code> per line).</div>
     <div class="cat-rows" id="libCatRows"></div>
     <div id="libOutlineWrap" hidden style="margin-top:8px">
-      <textarea id="libOutline" rows="4" style="width:100%" placeholder="Measurements and Instrumentation&#10;Standards and Requirements: regulations and dose limits"></textarea>
+      <textarea id="libOutline" rows="4" style="width:100%" placeholder="Feeding Schedules and Bowl Diplomacy: portion control and 4 a.m. alarms&#10;Litter Box Engineering"></textarea>
       <div style="display:flex;gap:6px;margin-top:6px"><button id="libApplyOutline" class="primary">Use these lines</button><button id="libCancelOutline">Cancel</button></div>
     </div>
     <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">

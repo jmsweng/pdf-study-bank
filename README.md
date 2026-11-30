@@ -73,10 +73,10 @@ You can do this either **from the browser** (start `python study_app.py`, click 
 Create a `books/` folder (it is gitignored, so it isn't in a fresh clone) and copy your PDFs into it, then:
 
 ```bash
-python catalog_books.py                                  # the first run reads everything; later runs only what's new
-python catalog_books.py --exam "CHP exam"                # name your exam (used in the difficulty levels)
-python catalog_books.py --subject "health physics"       # name the subject yourself (otherwise the LLM names it)
-python catalog_books.py --books path/to/pdfs             # read PDFs from another folder
+python catalog_books.py                                      # the first run reads everything; later runs only what's new
+python catalog_books.py --exam "Certified Cat Butler exam"   # example: name your exam (used in the difficulty levels)
+python catalog_books.py --subject "feline management"        # example: name the subject yourself (otherwise the LLM names it)
+python catalog_books.py --books path/to/pdfs                 # read PDFs from another folder
 ```
 
 It works in five stages. Each one is saved as it goes, so **you can stop it with Ctrl+C and run it again to carry on**.
@@ -87,14 +87,14 @@ It works in five stages. Each one is saved as it goes, so **you can stop it with
 4. **Sort.** Every chunk gets a main category, plus a second one when a large part of it clearly belongs there too.
 5. **Write.** It saves `library/catalog.json`, which the apps use, and `library/catalog.md`, a readable list of books, categories and which pages went where.
 
-**Using your own categories.** If you'd rather use a fixed list, such as the five topic areas of an exam outline, put one per line in a text file. Each line is `Name` or `Name: description`:
+**Using your own categories.** By default, the program automatically generates exam-style categories from your books—for example, if you fed it cat-care manuals, it might produce categories like the ones below. If you'd rather use your own fixed list (such as the topic areas of an exam outline), put one per line in a text file as `Name` or `Name: description` (or paste them into **📚 Books → Edit categories**). Here is an example file:
 
 ```
-Measurements and Instrumentation
-Standards and Requirements: regulations, dose limits and recommended practice
-Hazards Analysis and Controls
-Operations and Procedures
-Fundamentals and Education: physics, units and dose quantities
+Feeding Schedules and Bowl Diplomacy: portion control, 4 a.m. alarms and the visible-bottom crisis
+Litter Box Engineering
+Toy Physics: laser trajectories, feather wand pacing and prey-drive curves
+Carrier Extraction Procedures
+Body Language and Boundaries: slow blinks, tail geometry and belly-trap probabilities
 ```
 
 ```bash
@@ -176,7 +176,7 @@ They're defined in `QTYPES` in `study_questions.py` and `docs/qcard.js`, if you 
 
 For each batch, the app picks the **least-used chunk** of the category. It goes through the category's main chunks first, then chunks where it is the second category, and breaks ties at random. The usage counts are kept in `library/usage.json`, separately for cards and questions. Over many batches, **every part of every book gets its turn**, instead of the model writing the same famous facts over and over.
 
-The model gets the chunk's text with page markers, and is told which book, chapter and pages it comes from. It's instructed to use **only facts stated in that text**. For questions, the scenario may be invented, but the correct answer and the learning objective must come from the text. Every item records where it came from, e.g. `Radiation Safety Practice, pp. 41–44`, in the `source` column, and the chunk id in the `section` column.
+The model gets the chunk's text with page markers, and is told which book, chapter and pages it comes from. It's instructed to use **only facts stated in that text**. For questions, the scenario may be invented, but the correct answer and the learning objective must come from the text. Every item records where it came from, e.g. `Feline Service Manual, pp. 41–44`, in the `source` column, and the chunk id in the `section` column.
 
 ### Step 1: check against the pages it came from
 
@@ -247,8 +247,8 @@ Pick categories (and optionally custom topics), question types, a **difficulty r
 python study_flashcards.py bank                                    # all categories, levels 3-6, 24 cards each
 python study_flashcards.py bank --levels 6-8 --count 12
 python study_questions.py bank --levels 4-6 --count 12             # all categories and question types
-python study_questions.py bank --topics c02,instrument --types calculation,methods --levels 6 --count 20
-python study_questions.py bank --custom "inverse square law"       # a topic found by searching the books
+python study_questions.py bank --topics c02,litter --types calculation,methods --levels 6 --count 20
+python study_questions.py bank --custom "belly trap probability"   # example: a topic found by searching the books
 python study_flashcards.py bank --help                             # every option
 ```
 
@@ -256,7 +256,7 @@ python study_flashcards.py bank --help                             # every optio
 |---|---|---|
 | `--count N` | ✓ | target items per topic per level (cards: 24, questions: 12) |
 | `--levels 6-9` | ✓ | difficulty levels: a range or a list (`3,5,6`); default `3-6` |
-| `--topics "c02,shield"` | ✓ | only categories whose id or name matches (default: all categories) |
+| `--topics "c02,litter"` | ✓ | only categories whose id or name matches (default: all categories) |
 | `--custom "topic"` | ✓ | add a topic that is looked up in the books (repeatable) |
 | `--types calculation,methods` | questions | question types: concept, calculation, application, methods, standards, analysis |
 | `--batch N` | ✓ | items requested per model call (cards: 8, max 20; questions: 4, max 8) |
@@ -280,7 +280,7 @@ Plain CSV, editable in a spreadsheet.
 
 ## Duplicates
 
-No LLM is involved: items are compared by shared meaningful words and shared 3-letter pieces. Cards are weighted 55% question + 45% answer. Questions are weighted 45% learning objective + 35% correct answer + 20% scenario. The cutoffs are 0.55 for cards and 0.40 for questions. The abbreviations your books use, collected by `catalog_books.py`, are expanded first, so "ALARA" matches "as low as reasonably achievable".
+No LLM is involved: items are compared by shared meaningful words and shared 3-letter pieces. Cards are weighted 55% question + 45% answer. Questions are weighted 45% learning objective + 35% correct answer + 20% scenario. The cutoffs are 0.55 for cards and 0.40 for questions. The abbreviations your books use, collected by `catalog_books.py`, are expanded first, so for example "CCB" matches "certified cat butler".
 
 1. **While building banks**, new items that duplicate anything in the bank folder are skipped. The model is also shown a sample of the topic's existing items so it doesn't repeat them.
 2. **In the Review tabs**, duplicates get an **≈ In bank** badge.
