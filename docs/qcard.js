@@ -10,10 +10,14 @@
  *   st.skipped: shown after a test for a question left unanswered
  */
 (function(){
-const QTYPES = {
-  concept: 'Concepts & definitions', calculation: 'Calculations', application: 'Applied scenarios',
-  methods: 'Methods & instruments', standards: 'Standards & requirements', analysis: 'Analysis & troubleshooting',
-};
+const QTYPES = {};
+function setTypes(map){ Object.assign(QTYPES, map || {}) }
+function typeLabel(k){
+  if(!k) return '';
+  if(QTYPES[k]) return QTYPES[k];
+  const s = String(k).replace(/[_-]+/g, ' ').trim();
+  return s ? s[0].toUpperCase() + s.slice(1) : '';
+}
 const LEVEL_NAMES = ['', 'Basics', 'Fundamentals', 'Student', 'Junior practitioner', 'Practitioner', 'Exam level',
   'Senior specialist', 'Expert', 'Subspecialist', 'Stumper'];
 // where an item was written from: "LLM + Book, pp. 12–18 | check: ..." -> "Book, pp. 12–18"
@@ -88,7 +92,8 @@ function render(q, st, h){
   if(show !== 'all'){ if(meta.childNodes.length) d.append(meta) }
   else {
   meta.append(el('span', 'tag', q.topic));
-  meta.append(lv, el('span', 'tag qt', QTYPES[q.qtype] || q.qtype || 'Question'));
+  meta.append(lv);
+  if(q.qtype) meta.append(el('span', 'tag qt', typeLabel(q.qtype)));
   if(st.submitted) meta.append(el('span', 'tag ' + (right ? 'res-ok' : 'res-bad'), right ? '✓ Correct' : '✗ Incorrect'));
   else if(st.skipped) meta.append(el('span', 'tag res-bad', '– Unanswered'));
   else if(st.revealed) meta.append(el('span', 'tag', 'Answer shown'));
@@ -154,5 +159,5 @@ function render(q, st, h){
   return d;
 }
 
-window.QCard = { render, QTYPES, LEVEL_NAMES, el, rich, checkBadge };
+window.QCard = { render, QTYPES, setTypes, typeLabel, LEVEL_NAMES, el, rich, checkBadge };
 })();

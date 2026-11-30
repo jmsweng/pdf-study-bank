@@ -161,16 +161,7 @@ Cards and questions share one **scale from 1 to 10**, chosen with a two-handle r
 
 ## Question types
 
-| Type | Asks for |
-|---|---|
-| Concepts & definitions | the principle, term, quantity or phenomenon described |
-| Calculations | a numeric answer worked out from data in the question. Wrong choices come from typical mistakes, and the explanation shows the worked solution |
-| Applied scenarios | the most appropriate action or decision in a practical situation |
-| Methods & instruments | choosing or interpreting a method, instrument, test or measurement |
-| Standards & requirements | a rule, standard, limit or requirement that applies |
-| Analysis & troubleshooting | interpreting data, or the most likely cause of a problem |
-
-They're defined in `QTYPES` in `study_questions.py` and `docs/qcard.js`, if you want to change them. Keep the keys in the two files the same.
+Question types (the styles of multiple-choice questions to mix, such as definitions, applied scenarios, calculations, or case analysis) are **not hardcoded**—`catalog_books.py` proposes 4–6 question styles that fit your specific books during cataloguing, and you can add, edit, or delete them anytime in **📚 Books → Edit question types**. If no question types are defined, the model varies question styles automatically based on each book chunk.
 
 ## How writing and fact-checking work
 

@@ -370,10 +370,16 @@ def propose_categories(cat, base, model, target, max_tokens, log=say):
         + (" (merge duplicates and near-duplicates)." if candidates is not None else "."), *CAT_RULES,
         "Also give:",
         '- "subject": the overall subject of these books in 1-5 words;',
-        '- "angles": 6-10 kinds of content that recur in this material and make good questions (e.g. "unit conversions and '
-        'calculations", "regulatory limits", "instrument selection"), each 2-8 words.',
+        '- "angles": 6-10 kinds of content that recur in this material and make good questions (e.g. "key definitions", '
+        '"worked examples", "comparisons"), each 2-8 words;',
+        '- "question_types": 4-6 multiple-choice question styles that fit this subject (NOT topics/chapters, but styles '
+        'such as definitions, applied scenarios, calculations, data interpretation, case analysis, rules/standards — only '
+        'include styles that genuinely fit these books), each {"key": "short_slug", "label": "Short label", '
+        '"what": "what it asks for", "lead": "typical lead-in question"}.',
         "",
-        'Return ONLY a JSON object, e.g. {"subject": "...", "categories": [{"name": "...", "description": "..."}], "angles": ["..."]}']))
+        'Return ONLY a JSON object, e.g. {"subject": "...", "categories": [{"name": "...", "description": "..."}], '
+        '"angles": ["..."], "question_types": [{"key": "concept", "label": "Concepts & definitions", '
+        '"what": "the principle or term described", "lead": "Which of the following best describes ...?"}]}']))
     if not cats:
         raise RuntimeError("The LLM's reply had no usable categories. Run again, or give your own with --categories-file.")
     out, names = [], set()
@@ -388,7 +394,31 @@ def propose_categories(cat, base, model, target, max_tokens, log=say):
     ang = whole.get("angles")
     if isinstance(ang, list):
         cat["angles"] = [str(a).strip()[:80] for a in ang if str(a).strip()][:12]
+    qts = whole.get("question_types")
+    if isinstance(qts, list) and cat.get("question_types_source") != "user":
+        parsed_qt = _clean_question_types(qts)
+        if parsed_qt:
+            cat["question_types"] = parsed_qt
     return out
+
+
+def _clean_question_types(items):
+    out, keys = [], set()
+    for q in items or []:
+        if not isinstance(q, dict):
+            continue
+        label = re.sub(r"\s+", " ", str(q.get("label") or q.get("name") or "")).strip()[:60]
+        if not label:
+            continue
+        raw_k = str(q.get("key") or label).strip().lower()
+        key = re.sub(r"[^a-z0-9]+", "_", raw_k).strip("_")[:32] or f"type_{len(out) + 1}"
+        if key in keys:
+            continue
+        keys.add(key)
+        what = re.sub(r"\s+", " ", str(q.get("what") or q.get("description") or label)).strip()[:240]
+        lead = re.sub(r"\s+", " ", str(q.get("lead") or "Which of the following is most appropriate?")).strip()[:140]
+        out.append({"key": key, "label": label, "what": what, "lead": lead})
+    return out[:12]
 
 
 def read_categories_file(path):
@@ -798,11 +828,22 @@ def save_categories(items):
     return out
 
 
+def save_question_types(items):
+    """Save user-edited question types [{key?, label, what, lead?}] into catalog.json."""
+    cat = LIB.catalog(reload=True)
+    cleaned = _clean_question_types(items)
+    cat["question_types"] = cleaned
+    cat["question_types_source"] = "user"
+    LIB.save_catalog(cat)
+    return cleaned
+
+
 def job_status(since=0):
     job = CATALOG_JOB["job"]
     return {
         "pdfs": list_book_pdfs(),
         "categories": LIB.categories(),
+        "question_types": LIB.catalog().get("question_types") or [],
         "library": LIB.stats(),
         "engines": dict(zip(("text", "toc"), library.engines())),
         "job": job.status(since) if job else {"idle": True, "running": False},

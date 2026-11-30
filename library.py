@@ -403,7 +403,7 @@ class SearchIndex:
 # ----------------------------------------------------------------------------
 def empty_catalog():
     return {"version": CATALOG_VERSION, "subject": "", "exam": "", "updated": "", "settings": {"chunk_chars": CHUNK_CHARS},
-            "books": {}, "chunks": [], "categories": [], "categories_source": "", "angles": [], "abbreviations": {}}
+            "books": {}, "chunks": [], "categories": [], "categories_source": "", "angles": [], "question_types": [], "abbreviations": {}}
 
 
 def short_title(title, n=48):

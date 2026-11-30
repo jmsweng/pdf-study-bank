@@ -742,10 +742,11 @@ def write_manifest(path):
         with open(tmp, "w", encoding="utf-8") as fh:
             json.dump({"files": files, "updated": time.strftime("%Y-%m-%d %H:%M")}, fh, indent=1)
         os.replace(tmp, os.path.join(folder, "index.json"))
-        if LIB.subject():  # docs/site.json: lets the website name itself after the books' subject
+        qts = {q["key"]: q["label"] for q in (LIB.catalog().get("question_types") or []) if q.get("key") and q.get("label")}
+        if LIB.subject() or qts:  # docs/site.json: lets the website name itself and label question types
             site = os.path.join(os.path.dirname(folder), "site.json")
             with open(site + ".tmp", "w", encoding="utf-8") as fh:
-                json.dump({"subject": LIB.subject(), "exam": LIB.catalog().get("exam", "")}, fh)
+                json.dump({"subject": LIB.subject(), "exam": LIB.catalog().get("exam", ""), "question_types": qts}, fh)
             os.replace(site + ".tmp", site)
     except OSError as ex:
         print(f"Couldn't update {folder}/index.json: {ex}")
@@ -1366,6 +1367,12 @@ class Handler(BaseHTTPRequestHandler):
             refresh_manifests()
             self._send(200, {"ok": True, **res})
             return True
+        if route == "/api/library/qtypes":
+            req = self._body()
+            qts = catalog_books.save_question_types(req.get("question_types") or [])
+            refresh_manifests()
+            self._send(200, {"ok": True, "question_types": qts})
+            return True
         if route == "/api/library/categories":
             req = self._body()
             try:
@@ -1498,8 +1505,8 @@ const CSS = `
 #libLog{height:170px;margin-top:8px}
 #libDot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-left:5px;vertical-align:middle;background:transparent}
 #libDot.on{background:var(--ok);animation:pulse 1.4s ease-in-out infinite}
-#libCatBox{margin-top:12px;border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--panel)}
-#libCatBox summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--ink)}
+#libCatBox,#libQtBox{margin-top:10px;border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--panel)}
+#libCatBox summary,#libQtBox summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--ink)}
 .cat-rows{display:flex;flex-direction:column;gap:6px;max-height:200px;overflow:auto;margin-top:8px}
 .cat-row{display:grid;grid-template-columns:180px 1fr auto;gap:6px;align-items:center}
 @media (max-width:600px){.cat-row{grid-template-columns:1fr auto}}
@@ -1558,6 +1565,16 @@ const HTML = `
       <button id="libSaveResort" class="primary">Save &amp; re-sort chunks</button>
     </div>
   </details>
+  <details id="libQtBox">
+    <summary>Edit question types (<span id="libQtCount">0</span>)</summary>
+    <div class="small" style="margin-top:4px">Generated automatically during cataloguing (empty until you catalog books or add your own).</div>
+    <div class="cat-rows" id="libQtRows"></div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">
+      <button id="libAddQt">＋ Add question type</button>
+      <span style="flex:1"></span>
+      <button id="libSaveQts" class="primary">Save question types</button>
+    </div>
+  </details>
   <div style="display:flex;gap:8px;margin-top:12px;align-items:center">
     <button class="primary" id="libStart" style="flex:1">Catalog books</button>
     <button id="libStop" disabled>Stop</button>
@@ -1614,6 +1631,28 @@ function collectCats(){
     const [nm, ds] = r.querySelectorAll('input');
     return { id: r.dataset.id || '', name: nm.value.trim(), description: ds.value.trim() };
   }).filter(c => c.name);
+}
+function addQtRow(q){
+  const row = document.createElement('div'); row.className = 'cat-row';
+  row.dataset.key = (q && q.key) || ''; row.dataset.lead = (q && q.lead) || '';
+  const lb = document.createElement('input'); lb.placeholder = 'Label (e.g. Case analysis)'; lb.value = (q && q.label) || '';
+  const wh = document.createElement('input'); wh.placeholder = 'What it asks for (optional)'; wh.value = (q && q.what) || '';
+  const del = document.createElement('button'); del.textContent = '✕'; del.title = 'Delete question type';
+  del.onclick = () => { row.remove(); $('#libQtCount').textContent = $('#libQtRows').children.length };
+  row.append(lb, wh, del);
+  $('#libQtRows').appendChild(row);
+  $('#libQtCount').textContent = $('#libQtRows').children.length;
+}
+function renderQts(qts){
+  $('#libQtRows').innerHTML = '';
+  (qts || []).forEach(addQtRow);
+  $('#libQtCount').textContent = (qts || []).length;
+}
+function collectQts(){
+  return [...$('#libQtRows').children].map(r => {
+    const [lb, wh] = r.querySelectorAll('input');
+    return { key: r.dataset.key || '', label: lb.value.trim(), what: wh.value.trim(), lead: r.dataset.lead || '' };
+  }).filter(q => q.label);
 }
 
 function renderList(pdfs, running){
@@ -1679,7 +1718,7 @@ async function poll(){
   $('#libSummary').textContent = L.books ? `${L.books} book${L.books === 1 ? '' : 's'} · ${L.chunks} chunks · ${L.categories} categories` : 'No catalog yet';
   if(L.subject && !$('#libSubject').value) $('#libSubject').placeholder = L.subject;
   if(L.exam && !$('#libExam').value) $('#libExam').placeholder = L.exam;
-  if(!st.catsLoaded || was){ renderCats(d.categories); st.catsLoaded = true }
+  if(!st.catsLoaded || was){ renderCats(d.categories); renderQts(d.question_types); st.catsLoaded = true }
   renderList(d.pdfs, st.running);
   $('#libStart').disabled = st.running || !(d.pdfs && d.pdfs.length);
   $('#libStop').disabled = !st.running || job.stopping;
@@ -1899,6 +1938,16 @@ function init(opts){
   };
   $('#libSaveCats').onclick = () => saveCategories(false);
   $('#libSaveResort').onclick = () => saveCategories(true);
+  $('#libAddQt').onclick = () => addQtRow();
+  $('#libSaveQts').onclick = async () => {
+    try{
+      const d = await req('api/library/qtypes', {method:'POST', headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({question_types: collectQts()})});
+      renderQts(d.question_types);
+      st.dirty = true;
+      st.toast && st.toast(`Saved ${d.question_types.length} question type${d.question_types.length === 1 ? '' : 's'}`);
+    }catch(e){ st.toast && st.toast(e.message) }
+  };
   $('#libSaveMeta').onclick = async () => {
     try{
       const r = await req('api/library/meta', {method:'POST', headers:{'Content-Type':'application/json'},

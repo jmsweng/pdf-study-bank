@@ -146,11 +146,13 @@ table.hist{border-collapse:collapse;width:100%;font-size:13px;font-variant-numer
         <span style="flex:0;white-space:nowrap"><button class="linkbtn" id="allTopics">all</button> · <button class="linkbtn" id="noTopics">none</button></span>
       </div>
       <div class="chips" id="topics" style="margin-top:6px"></div>
-      <div class="row" style="justify-content:space-between;margin-top:12px">
-        <span class="small" id="typeCount"></span>
-        <span style="flex:0;white-space:nowrap"><button class="linkbtn" id="allTypes">all</button> · <button class="linkbtn" id="noTypes">none</button></span>
+      <div id="typesWrap" hidden>
+        <div class="row" style="justify-content:space-between;margin-top:12px">
+          <span class="small" id="typeCount"></span>
+          <span style="flex:0;white-space:nowrap"><button class="linkbtn" id="allTypes">all</button> · <button class="linkbtn" id="noTypes">none</button></span>
+        </div>
+        <div class="chips" id="types" style="margin-top:6px"></div>
       </div>
-      <div class="chips" id="types" style="margin-top:6px"></div>
       <div class="small" style="margin-top:4px">Numbers show questions you haven't done yet.</div>
       <label class="f" style="display:flex;justify-content:space-between;align-items:baseline;gap:8px">
         <span>Difficulty</span><span class="rangeval" id="rangeVal"></span>
@@ -274,7 +276,7 @@ function rowToQ(r){
   const answer = (r.answer || '').trim().toUpperCase();
   if(!(r.stem || '').trim() || choices.length < 4 || !choices.some(c => c.letter === answer)) return null;
   return { id: r.id || hashId(r.stem.toLowerCase()), topic: r.topic || 'General', level: levelNum(r.level),
-    qtype: QTYPES[(r.qtype || '').trim()] ? r.qtype.trim() : '',
+    qtype: (r.qtype || '').trim(),
     stem: r.stem.trim(), choices, answer, explanation: (r.explanation || '').trim(), objective: (r.objective || '').trim(), source: r.source || '',
     check: r.check ? splitCheck(r.check, r.evidence, r.check_source, r.check_url) : null,
     key_check: r.key_check ? {verdict: r.key_check, pick: r.key_pick || '', note: r.key_note || ''} : null };
@@ -299,12 +301,13 @@ function filtersOk(q){
     && ($('#includeDone').checked || !S.done.has(q.id)) && !S.set.includes(q.id);
 }
 const onTopics = () => new Set([...document.querySelectorAll('#topics .chip.on')].map(c => c.dataset.topic));
-const onTypes = () => new Set([...document.querySelectorAll('#types .chip.on')].map(c => c.dataset.key));
-function available(){ const tp = onTopics(), ty = onTypes(); return S.bank.filter(q => tp.has(q.topic) && ty.has(q.qtype) && filtersOk(q)) }
+const onTypes = () => { const chips = document.querySelectorAll('#types .chip'); return chips.length ? new Set([...document.querySelectorAll('#types .chip.on')].map(c => c.dataset.key)) : null };
+const typeOk = (ty, q) => ty === null || ty.has(q.qtype);
+function available(){ const tp = onTopics(), ty = onTypes(); return S.bank.filter(q => tp.has(q.topic) && typeOk(ty, q) && filtersOk(q)) }
 function buildChips(){
   const topics = [...new Set(S.bank.map(q => q.topic))].sort();
-  const types = Object.keys(QTYPES).filter(k => S.bank.some(q => q.qtype === k));
-  if(S.bank.some(q => !QTYPES[q.qtype])) types.push('');
+  const types = [...new Set(S.bank.map(q => q.qtype).filter(Boolean))].sort();
+  if(types.length && S.bank.some(q => !q.qtype)) types.push('');
   const mk = (box, label, data, on) => {
     const c = el('span', 'chip' + (on ? ' on' : '')); c.tabIndex = 0; c.setAttribute('role', 'checkbox');
     Object.assign(c.dataset, data); c.append(label, el('small'));
@@ -314,14 +317,15 @@ function buildChips(){
   };
   $('#topics').innerHTML = ''; $('#types').innerHTML = '';
   topics.forEach(t => mk('#topics', t, {topic: t}, S.prefTopics ? S.prefTopics.includes(t) : true));
-  types.forEach(k => mk('#types', QTYPES[k] || 'Other', {key: k}, S.prefTypes ? S.prefTypes.includes(k) : true));
+  types.forEach(k => mk('#types', QCard.typeLabel(k) || 'Other', {key: k}, S.prefTypes ? S.prefTypes.includes(k) : true));
+  $('#typesWrap').hidden = !types.length;
   updateCounts();
 }
 function updateCounts(){
   const tp = onTopics(), ty = onTypes();
-  document.querySelectorAll('#topics .chip').forEach(c => { const n = S.bank.filter(q => q.topic === c.dataset.topic && ty.has(q.qtype) && filtersOk(q)).length; c.querySelector('small').textContent = n; c.classList.toggle('dry', !n); c.setAttribute('aria-checked', c.classList.contains('on')) });
+  document.querySelectorAll('#topics .chip').forEach(c => { const n = S.bank.filter(q => q.topic === c.dataset.topic && typeOk(ty, q) && filtersOk(q)).length; c.querySelector('small').textContent = n; c.classList.toggle('dry', !n); c.setAttribute('aria-checked', c.classList.contains('on')) });
   document.querySelectorAll('#types .chip').forEach(c => { const n = S.bank.filter(q => q.qtype === c.dataset.key && tp.has(q.topic) && filtersOk(q)).length; c.querySelector('small').textContent = n; c.classList.toggle('dry', !n); c.setAttribute('aria-checked', c.classList.contains('on')) });
-  const nt = tp.size, ny = ty.size, avail = available().length;
+  const nt = tp.size, ny = ty ? ty.size : 0, avail = available().length;
   $('#topicCount').textContent = `${nt} topic${nt === 1 ? '' : 's'} selected`;
   $('#typeCount').textContent = `${ny} question type${ny === 1 ? '' : 's'}`;
   $('#avail').textContent = `${avail.toLocaleString()} question${avail === 1 ? '' : 's'} available with these choices.`;
@@ -331,7 +335,7 @@ function shuffle(a){ for(let i = a.length - 1; i > 0; i--){ const j = Math.floor
 // pick up to `want` questions, round-robin across the selected topics so they're mixed evenly
 function pick(want){
   const tp = onTopics(), ty = onTypes();
-  const pools = shuffle([...tp].map(t => shuffle(S.bank.filter(q => q.topic === t && ty.has(q.qtype) && filtersOk(q)))).filter(p => p.length));
+  const pools = shuffle([...tp].map(t => shuffle(S.bank.filter(q => q.topic === t && typeOk(ty, q) && filtersOk(q)))).filter(p => p.length));
   const picked = [];
   while(picked.length < want && pools.some(p => p.length)) pools.forEach(p => { if(p.length && picked.length < want) picked.push(p.pop()) });
   return shuffle(picked);
@@ -340,7 +344,8 @@ function pick(want){
 // ---------- practice ----------
 function draw(){
   if(!S.bank.length) return toast('The question bank is empty');
-  if(!onTopics().size || !onTypes().size) return toast('Pick at least one topic and one question type');
+  const ty = onTypes();
+  if(!onTopics().size || (ty !== null && !ty.size)) return toast('Pick at least one topic' + (ty !== null ? ' and one question type' : ''));
   const want = Math.max(1, +$('#count').value || 10), picked = pick(want);
   if(!picked.length){ $('#status').textContent = 'No questions left that match. Try more topics or levels, or tick “Include questions I\'ve already done”.'; return }
   picked.forEach(q => { S.set.push(q.id); if($('#includeDone').checked) S.st[q.id] = {flagged: (S.st[q.id] || {}).flagged} });
@@ -491,13 +496,14 @@ $('#timed').onchange = () => { $('#secsRow').style.display = $('#timed').checked
 function startTest(){
   if(T.test) return setMode('test');
   if(!S.bank.length) return toast('The question bank is empty');
-  if(!onTopics().size || !onTypes().size) return toast('Pick at least one topic and one question type');
+  const ty = onTypes();
+  if(!onTopics().size || (ty !== null && !ty.size)) return toast('Pick at least one topic' + (ty !== null ? ' and one question type' : ''));
   const want = Math.max(1, +$('#testCount').value || 20), picked = pick(want);
   if(!picked.length){ $('#status').textContent = 'No questions match. Try more topics or levels, or tick “Include questions I\'ve already done”.'; return }
   const timed = $('#timed').checked, secs = Math.max(15, +$('#secs').value || 90);
   T.test = { ids: picked.map(q => q.id), answers: {}, flags: {}, i: 0, started: Date.now(), timed, secs, showLevel: $('#showLevel').checked,
              deadline: timed ? Date.now() + picked.length * secs * 1000 : null,
-             settings: {topics: [...onTopics()], types: [...onTypes()], lo: S.lo, hi: S.hi} };
+             settings: {topics: [...onTopics()], types: ty ? [...ty] : [], lo: S.lo, hi: S.hi} };
   if(picked.length < want) toast(`Only ${picked.length} questions matched, so the test has ${picked.length}.`);
   T.view = null; saveTests(); renderTest();
 }
@@ -633,7 +639,7 @@ function renderResults(box, r){
   hero.append(prt, again); top.append(hero);
   const bd = el('div', 'breakdown');
   bd.append(breakdownTable('By topic', qs, r, q => q.topic, k => k),
-            breakdownTable('By type', qs, r, q => q.qtype, k => QTYPES[k] || 'Other'),
+            breakdownTable('By type', qs, r, q => q.qtype, k => QCard.typeLabel(k) || 'Other'),
             breakdownTable('By level', qs, r, q => q.level, k => `L${k} ${LEVEL_NAMES[k]}`, (a, b) => a[0] - b[0]));
   top.append(bd); box.append(top);
 
@@ -742,7 +748,8 @@ $('#allTypes').onclick = () => setChips('#types', true); $('#noTypes').onclick =
   rangeSlider($('#levelRange'), {lo: S.lo, hi: S.hi, onChange: (l, h) => { S.lo = l; S.hi = h; showRange(); updateCounts(); save() }});
   showRange();
   // every .csv in the questions/ folder (plus an older questions.csv next to this page, if there is one)
-  StudyBank.brand('questions');
+  const site = await StudyBank.brand('questions');
+  if(site.question_types) QCard.setTypes(site.question_types);
   $('#siteTitleInput').value = StudyBank.customTitle();
   $('#siteTitleInput').oninput = e => StudyBank.setTitle(e.target.value, 'questions');
   const res = await StudyBank.load('questions', 'questions.csv', parseCSV);
