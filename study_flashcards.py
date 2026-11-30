@@ -1360,6 +1360,12 @@ class Handler(BaseHTTPRequestHandler):
             self._body()
             self._send(200, catalog_books.stop_job())
             return True
+        if route == "/api/library/meta":
+            req = self._body()
+            res = catalog_books.save_meta(subject=req.get("subject"), exam=req.get("exam"))
+            refresh_manifests()
+            self._send(200, {"ok": True, **res})
+            return True
         if route == "/api/library/categories":
             req = self._body()
             try:
@@ -1525,14 +1531,16 @@ const HTML = `
   <div class="small" id="libUploadMsg" style="margin-top:6px"></div>
   <div id="libList"></div>
   <div class="lib-grid">
-    <div><label class="f" style="margin-top:4px" for="libSubject">Subject (optional)</label><input id="libSubject" placeholder="auto-detected" style="width:100%"></div>
+    <div><label class="f" style="margin-top:4px" for="libSubject">Subject / site title</label><input id="libSubject" placeholder="auto-detected" style="width:100%"></div>
     <div><label class="f" style="margin-top:4px" for="libExam">Exam name (optional)</label><input id="libExam" placeholder="e.g. Certified Cat Butler exam" style="width:100%"></div>
     <div><label class="f" style="margin-top:4px" for="libCats">Categories</label><input id="libCats" type="number" min="2" max="40" value="12" style="width:100%"></div>
     <div><label class="f" style="margin-top:4px" for="libWorkers" title="Parallel LLM calls while reading (needs a server with parallel slots)">Workers</label><input id="libWorkers" type="number" min="1" max="8" value="1" style="width:100%"></div>
   </div>
-  <div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:8px">
+  <div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:8px;align-items:center">
     <label class="small" style="display:flex;gap:6px;align-items:center;color:var(--ink)"><input type="checkbox" id="libRecat"> Re-generate categories</label>
     <label class="small" style="display:flex;gap:6px;align-items:center;color:var(--ink)"><input type="checkbox" id="libExtractOnly"> Extract text only (no LLM)</label>
+    <span style="flex:1"></span>
+    <button id="libSaveMeta" style="padding:4px 10px;font-size:12px" title="Save Subject / site title and Exam name without re-cataloguing">Save title &amp; exam</button>
   </div>
   <details id="libCatBox">
     <summary>Edit categories / exam outline (<span id="libCatCount">0</span>)</summary>
@@ -1891,6 +1899,14 @@ function init(opts){
   };
   $('#libSaveCats').onclick = () => saveCategories(false);
   $('#libSaveResort').onclick = () => saveCategories(true);
+  $('#libSaveMeta').onclick = async () => {
+    try{
+      const r = await req('api/library/meta', {method:'POST', headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({subject: $('#libSubject').value.trim(), exam: $('#libExam').value.trim()})});
+      st.dirty = true;
+      st.toast && st.toast(r.subject ? `Saved title: ${r.subject}` : 'Saved title & exam');
+    }catch(e){ st.toast && st.toast(e.message) }
+  };
   const close = () => { dlg.close(); if(st.dirty && !st.running){ st.dirty = false; location.reload() } };
   $('#libClose').onclick = close;
   dlg.addEventListener('cancel', () => { if(st.dirty && !st.running){ st.dirty = false; location.reload() } });

@@ -748,6 +748,21 @@ def stop_job():
     return {"ok": True}
 
 
+def save_meta(subject=None, exam=None):
+    """Update the library's subject (site title) and exam name without re-cataloguing."""
+    cat = LIB.catalog(reload=True)
+    if subject is not None:
+        s = str(subject).strip()[:80]
+        cat["subject"] = s
+        cat["subject_source"] = "user" if s else ""
+    if exam is not None:
+        cat["exam"] = str(exam).strip()[:100]
+    LIB.save_catalog(cat)
+    if os.path.exists(os.path.join(LIB.root, "catalog.md")):
+        write_markdown(cat)
+    return {"subject": cat.get("subject", ""), "exam": cat.get("exam", "")}
+
+
 def save_categories(items):
     """Save user-edited categories [{id?, name, description}] into catalog.json."""
     with CATALOG_LOCK:

@@ -207,6 +207,8 @@ table.hist{border-collapse:collapse;width:100%;font-size:13px;font-variant-numer
 
 <dialog id="settings">
   <h2 style="margin-top:4px">Settings</h2>
+  <label class="f" for="siteTitleInput">Page title (optional — blank uses auto-detected subject)</label>
+  <input id="siteTitleInput" placeholder="e.g. Certified Cat Butler Question Bank" style="width:100%">
   <label class="f">Question bank</label>
   <div class="small" id="bankInfo"></div>
   <label class="f" for="fileInput">Use different bank files (.csv; pick one or several)</label>
@@ -741,6 +743,8 @@ $('#allTypes').onclick = () => setChips('#types', true); $('#noTypes').onclick =
   showRange();
   // every .csv in the questions/ folder (plus an older questions.csv next to this page, if there is one)
   StudyBank.brand('questions');
+  $('#siteTitleInput').value = StudyBank.customTitle();
+  $('#siteTitleInput').oninput = e => StudyBank.setTitle(e.target.value, 'questions');
   const res = await StudyBank.load('questions', 'questions.csv', parseCSV);
   S.bankFiles = res.files;
   useBank(res.rows, res.label);

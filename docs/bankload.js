@@ -83,18 +83,31 @@
     return {rows, files, label: files.length === 1 ? files[0].name : `${files.length} files`};
   }
 
-  // site.json: {"subject": "...", "title": "..."} written by the local apps whenever they save a bank
+  // site.json: {"subject": "...", "exam": "..."} written by the local apps whenever they save a bank
+  const TITLE_LS = 'study_site_title_v1';
+  let _siteMeta = {};
+  function applyBrand(kind, d){
+    let custom = '';
+    try{ custom = (localStorage.getItem(TITLE_LS) || '').trim() }catch(e){}
+    const what = kind === 'questions' ? 'Question Bank' : 'Flashcards';
+    const subj = (d && d.subject || '').trim();
+    const full = custom || (subj ? `${subj[0].toUpperCase() + subj.slice(1)} ${what}` : `Study ${what}`);
+    document.title = full;
+    const h = document.querySelector('header h1'); if(h) h.textContent = `📚 ${full}`;
+  }
   async function brand(kind){
     let d = {};
-    try{ d = await getJSON('site.json') }catch(e){ return d }
-    const subj = (d.subject || '').trim();
-    if(!subj) return d;
-    const name = subj[0].toUpperCase() + subj.slice(1);
-    const what = kind === 'questions' ? 'Question Bank' : 'Flashcards';
-    document.title = `${name} ${what}`;
-    const h = document.querySelector('header h1'); if(h) h.textContent = `📚 ${name} ${what}`;
+    try{ d = await getJSON('site.json') }catch(e){}
+    _siteMeta = d;
+    applyBrand(kind, d);
     return d;
   }
+  function setTitle(title, kind){
+    const t = String(title || '').trim();
+    try{ if(t) localStorage.setItem(TITLE_LS, t); else localStorage.removeItem(TITLE_LS) }catch(e){}
+    applyBrand(kind, _siteMeta);
+  }
+  function customTitle(){ try{ return localStorage.getItem(TITLE_LS) || '' }catch(e){ return '' } }
 
   // Lazy KaTeX rendering for $...$, $$...$$, \(...\), \[...\] (fails silently offline)
   const KATEX_CDN = 'https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/';
@@ -161,5 +174,5 @@
     setTimeout(() => w.print(), 250);
   }
 
-  window.StudyBank = { load, fromFiles, brand, renderMath, printQuiz };
+  window.StudyBank = { load, fromFiles, brand, setTitle, customTitle, renderMath, printQuiz };
 })();

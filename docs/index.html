@@ -173,6 +173,8 @@ kbd{font-size:11px;border:1px solid var(--line);border-bottom-width:2px;border-r
 
 <dialog id="settings">
   <h2 style="margin-top:4px">Settings</h2>
+  <label class="f" for="siteTitleInput">Page title (optional — blank uses auto-detected subject)</label>
+  <input id="siteTitleInput" placeholder="e.g. Certified Cat Butler Flashcards" style="width:100%">
   <label class="f">Card bank</label>
   <div class="small" id="bankInfo"></div>
   <label class="f">Use different bank files (.csv; pick one or several)</label>
@@ -567,6 +569,8 @@ $('#wipe').onclick = () => { if(confirm('Remove all drawn, accepted and rejected
   buildLevels();
   // every .csv in the cards/ folder (plus an older cards.csv next to this page, if there is one)
   const site = await StudyBank.brand('cards');
+  $('#siteTitleInput').value = StudyBank.customTitle();
+  $('#siteTitleInput').oninput = e => StudyBank.setTitle(e.target.value, 'cards');
   if(site.subject && !saved.deck) $('#deck').value = site.subject[0].toUpperCase() + site.subject.slice(1);
   const res = await StudyBank.load('cards', 'cards.csv', parseCSV);
   S.bankFiles = res.files;
