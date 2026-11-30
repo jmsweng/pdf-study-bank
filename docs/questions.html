@@ -1,0 +1,756 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Study Question Bank</title>
+<meta name="description" content="Practise exam-style questions written from textbooks, from a pre-generated, fact-checked bank.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📚</text></svg>">
+<link rel="stylesheet" href="qcard.css">
+<style>
+:root{
+  --bg:#f5f6f8; --panel:#fff; --ink:#1d2330; --muted:#6b7280; --line:#e3e6eb;
+  --accent:#2b6cb0; --accent-ink:#fff; --ok:#1f8a4c; --ok-bg:#e7f6ed; --bad:#c0392b; --bad-bg:#fbeaea;
+  --chip:#eef2f7; --shadow:0 1px 2px rgba(0,0,0,.05),0 4px 14px rgba(0,0,0,.04);
+}
+@media (prefers-color-scheme: dark){
+  :root{--bg:#14171c;--panel:#1d2128;--ink:#e7eaf0;--muted:#9aa3b2;--line:#2c323c;
+  --accent:#5b9ee6;--accent-ink:#0b1220;--ok:#4cc184;--ok-bg:#16301f;--bad:#ef6f61;--bad-bg:#3a1c1a;--chip:#262c35;--shadow:none}
+}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+header{display:flex;align-items:center;gap:14px;padding:12px 20px;background:var(--panel);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5;flex-wrap:wrap}
+header h1{font-size:18px;margin:0;font-weight:650;letter-spacing:-.01em}
+header a.nav{font-size:14px;color:var(--accent);text-decoration:none}
+header a.nav:hover{text-decoration:underline}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:13px;padding:4px 10px;border-radius:99px;background:var(--chip);color:var(--muted)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--bad)} .dot.ok{background:var(--ok)}
+.spacer{flex:1}
+button,select,input{font:inherit;color:inherit}
+button{border:1px solid var(--line);background:var(--panel);padding:7px 12px;border-radius:8px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}
+button:disabled{opacity:.5;cursor:not-allowed}
+input,select{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:7px 10px;min-width:0}
+input:focus,select:focus,button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.layout{display:grid;grid-template-columns:330px minmax(0,1fr);gap:18px;padding:18px 20px 40px;max-width:1400px;margin:0 auto}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;box-shadow:var(--shadow)}
+@media (min-width:861px){aside .panel{position:sticky;top:76px;max-height:calc(100vh - 96px);overflow:auto}}
+h2{font-size:14px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:0 0 10px}
+label.f{display:block;font-size:13px;color:var(--muted);margin:12px 0 4px}
+label.ck{display:flex;gap:8px;align-items:center;color:var(--ink)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;max-height:240px;overflow:auto;padding:2px}
+.chip{font-size:13px;padding:5px 10px;border-radius:99px;background:var(--chip);border:1px solid transparent;cursor:pointer;user-select:none}
+.chip small{opacity:.7;margin-left:4px;font-variant-numeric:tabular-nums}
+.chip.on{background:var(--accent);color:var(--accent-ink)}
+.chip.dry{opacity:.45}
+.row{display:flex;gap:8px;align-items:center}
+.row > *{flex:1}
+.small{font-size:12px;color:var(--muted)}
+.linkbtn{background:none;border:none;padding:0;color:var(--accent);cursor:pointer;font-size:12px}
+#status{margin-top:8px;white-space:pre-wrap}
+.score{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px;max-width:920px}
+.score > div{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 14px;display:flex;flex-direction:column;min-width:110px;box-shadow:var(--shadow)}
+.score b{font-size:20px;font-variant-numeric:tabular-nums;line-height:1.2}
+.score span{font-size:12px;color:var(--muted)}
+.score .meter{height:6px;background:var(--bad-bg);border-radius:99px;overflow:hidden;margin-top:6px}
+.score .meter > div{height:100%;background:var(--ok);width:0}
+.toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px;max-width:920px}
+.tabs{display:flex;background:var(--chip);border-radius:9px;padding:3px;flex-wrap:wrap}
+.tabs button{border:none;background:none;padding:5px 11px;border-radius:7px;font-size:13px}
+.tabs button.on{background:var(--panel);box-shadow:var(--shadow);font-weight:600}
+.empty{text-align:center;color:var(--muted);padding:60px 20px;border:2px dashed var(--line);border-radius:12px;max-width:920px}
+dialog{border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);max-width:520px;width:92%}
+dialog::backdrop{background:rgba(0,0,0,.35)}
+kbd{font-size:11px;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 4px;background:var(--chip)}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:8px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20;max-width:90vw}
+.toast.show{opacity:1}
+.rangeval{color:var(--ink);font-variant-numeric:tabular-nums}.rangeval.hard b{color:var(--bad)}
+.range2{position:relative;height:46px;margin-top:2px;touch-action:none}
+.range2 .track,.range2 .fill{position:absolute;top:11px;height:4px;border-radius:2px;pointer-events:none}
+.range2 .track{left:9px;right:9px;background:var(--line)}
+.range2 .fill{background:var(--accent)}
+.range2 .fill.hard{background:linear-gradient(90deg,var(--accent) var(--hardstart,100%),var(--bad) var(--hardstart,100%))}
+.range2 input[type=range]{position:absolute;left:0;top:0;width:100%;height:26px;margin:0;padding:0;background:none;border:none;pointer-events:none;-webkit-appearance:none;appearance:none;outline:none}
+.range2 input[type=range]::-webkit-slider-runnable-track{height:26px;background:none;border:none}
+.range2 input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;pointer-events:auto;width:18px;height:18px;margin-top:4px;border-radius:50%;background:var(--accent);border:2px solid var(--panel);box-shadow:0 0 0 1px var(--accent);cursor:grab}
+.range2 input[type=range]::-moz-range-track{background:none;border:none}
+.range2 input[type=range]::-moz-range-thumb{pointer-events:auto;width:14px;height:14px;border-radius:50%;background:var(--accent);border:2px solid var(--panel);box-shadow:0 0 0 1px var(--accent);cursor:grab}
+.range2 input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 3px var(--accent)}
+.range2 .ticks{position:absolute;left:0;right:0;top:27px;height:16px;font-size:11px;color:var(--muted);pointer-events:none}
+.range2 .ticks span{position:absolute;transform:translateX(-50%);font-variant-numeric:tabular-nums}
+.range2 .ticks span.in{color:var(--ink);font-weight:650}
+.range2 .ticks span.in.hard{color:var(--bad)}
+@media (max-width:860px){.layout{grid-template-columns:1fr;padding:16px}.keys{display:none}}
+@media (max-width:1100px){.keys{display:none}}
+@media (max-width:600px){header{padding:10px 16px;gap:10px;position:static}.score > div{min-width:0;flex:1}}
+/* ---------- practice test ---------- */
+.views button{font-size:14px;padding:6px 14px}
+.layout.solo{grid-template-columns:minmax(0,1fr)}
+.layout.solo aside{display:none}
+.layout.solo main{max-width:920px;width:100%;margin:0 auto}
+.testbar{position:sticky;top:62px;z-index:4;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 14px;box-shadow:var(--shadow);display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px;max-width:920px}
+.testbar .qpos{font-weight:650;font-variant-numeric:tabular-nums}
+.testbar .timer{font-variant-numeric:tabular-nums;font-weight:650;padding:3px 10px;border-radius:99px;background:var(--chip)}
+.testbar .timer.low{background:var(--bad-bg);color:var(--bad)}
+.navgrid{display:flex;flex-wrap:wrap;gap:4px;max-width:920px;margin-bottom:12px}
+.navgrid button{width:34px;height:30px;padding:0;font-size:12px;font-variant-numeric:tabular-nums;position:relative;border-radius:6px}
+.navgrid button.ans{background:var(--chip);font-weight:650}
+.navgrid button.cur{outline:2px solid var(--accent);outline-offset:1px}
+.navgrid button.flag::after{content:"";position:absolute;top:2px;right:2px;width:6px;height:6px;border-radius:50%;background:#b7791f}
+.navgrid button.ok{background:var(--ok-bg);color:var(--ok);border-color:var(--ok);font-weight:650}
+.navgrid button.bad{background:var(--bad-bg);color:var(--bad);border-color:var(--bad);font-weight:650}
+.testnav{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;max-width:920px}
+.testnav .spacer{flex:1}
+.intro{max-width:920px}
+.intro p{margin:6px 0 0;color:var(--muted)}
+.intro .row{margin-top:14px;flex-wrap:wrap}
+.intro .row > *{flex:0 1 auto}
+.hero{display:flex;gap:24px;align-items:center;flex-wrap:wrap}
+.hero .big{font-size:44px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1}
+.hero .sub{color:var(--muted);font-size:14px}
+.breakdown{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px;margin-top:14px}
+table.bd{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
+.bd th,.bd td{padding:5px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+.bd th{color:var(--muted);font-weight:600;font-size:12px}
+.bd th:first-child,.bd td:first-child{text-align:left;white-space:normal}
+.bd .bar{display:inline-block;width:54px;height:6px;border-radius:99px;background:var(--bad-bg);vertical-align:middle;margin-left:6px;overflow:hidden}
+.bd .bar > i{display:block;height:100%;background:var(--ok)}
+table.hist{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums;margin-top:8px}
+.hist th,.hist td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left}
+.hist th{color:var(--muted);font-weight:600;font-size:12px}
+.hist tr.click{cursor:pointer}.hist tr.click:hover td{background:var(--chip)}
+@media (max-width:600px){.testbar{top:0}.hero .big{font-size:36px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>📚 Study Question Bank</h1>
+  <div class="tabs views" id="modes" role="tablist">
+    <button data-m="practice" class="on" role="tab">Practice</button>
+    <button data-m="test" role="tab">Practice test</button>
+  </div>
+  <span class="pill"><span class="dot" id="bankDot"></span><span id="bankText">Loading bank…</span></span>
+  <a class="nav" href="index.html">Flashcards →</a>
+  <div class="spacer"></div>
+  <span class="small keys" id="keys"></span>
+  <button id="settingsBtn">⚙ Settings</button>
+</header>
+
+<div class="layout" id="layout">
+  <aside>
+    <div class="panel">
+      <h2 id="asideTitle">Choose questions</h2>
+      <div class="row" style="justify-content:space-between">
+        <span class="small" id="topicCount"></span>
+        <span style="flex:0;white-space:nowrap"><button class="linkbtn" id="allTopics">all</button> · <button class="linkbtn" id="noTopics">none</button></span>
+      </div>
+      <div class="chips" id="topics" style="margin-top:6px"></div>
+      <div class="row" style="justify-content:space-between;margin-top:12px">
+        <span class="small" id="typeCount"></span>
+        <span style="flex:0;white-space:nowrap"><button class="linkbtn" id="allTypes">all</button> · <button class="linkbtn" id="noTypes">none</button></span>
+      </div>
+      <div class="chips" id="types" style="margin-top:6px"></div>
+      <div class="small" style="margin-top:4px">Numbers show questions you haven't done yet.</div>
+      <label class="f" style="display:flex;justify-content:space-between;align-items:baseline;gap:8px">
+        <span>Difficulty</span><span class="rangeval" id="rangeVal"></span>
+      </label>
+      <div id="levelRange"></div>
+      <label class="f ck" title="Only questions whose answer a fact-check found supported by the book pages"><input type="checkbox" id="onlySupported"> Only fact-checked (✓) questions</label>
+      <label class="f ck" title="Questions where the model, answering without the key, chose a different answer"><input type="checkbox" id="hideDisputed" checked> Skip questions with a disputed key</label>
+      <label class="f ck"><input type="checkbox" id="includeDone"> Include questions I've already done</label>
+
+      <div id="practiceCtl">
+        <label class="f" for="count">Number of questions</label>
+        <input id="count" type="number" min="1" max="200" value="10" style="width:100%">
+        <div style="display:flex;gap:8px;margin-top:14px">
+          <button class="primary" id="drawBtn" style="flex:1">Add questions</button>
+          <button id="newSetBtn" title="Start a fresh set (finished questions stay counted in your score)">New set</button>
+        </div>
+      </div>
+      <div id="testCtl" hidden>
+        <label class="f" for="testCount">Number of questions</label>
+        <input id="testCount" type="number" min="1" max="300" value="20" style="width:100%">
+        <label class="f ck" title="Topic, question type and fact-check tags are always hidden during a test, since they can hint at the answer"><input type="checkbox" id="showLevel"> Show each question's difficulty</label>
+        <label class="f ck"><input type="checkbox" id="timed"> Timed</label>
+        <div class="row" id="secsRow" style="margin-top:6px">
+          <input id="secs" type="number" min="15" max="600" step="5" value="90" style="flex:0 0 80px" aria-label="Seconds per question">
+          <span class="small">seconds per question</span>
+        </div>
+        <button class="primary" id="startTestBtn" style="width:100%;margin-top:14px">Start test</button>
+      </div>
+      <div class="small" id="avail" style="margin-top:6px"></div>
+      <div class="small" id="status"></div>
+    </div>
+  </aside>
+
+  <main>
+    <div id="practiceMain">
+      <div class="score" id="score"></div>
+      <div class="toolbar">
+        <div class="tabs" id="tabs">
+          <button data-f="todo" class="on">To do <span></span></button>
+          <button data-f="correct">Correct <span></span></button>
+          <button data-f="incorrect">Incorrect <span></span></button>
+          <button data-f="flagged">⚑ Flagged <span></span></button>
+          <button data-f="all">All <span></span></button>
+        </div>
+        <input id="search" placeholder="Search…" style="flex:1;min-width:140px">
+        <button id="redoBtn" title="Clear your answers to the incorrect questions so you can try them again">↺ Redo incorrect</button>
+        <button id="printSetBtn" title="Print this practice set and answer key">🖨 Print</button>
+      </div>
+      <div class="qlist" id="qlist"></div>
+    </div>
+    <div id="testMain" hidden></div>
+  </main>
+</div>
+
+<dialog id="settings">
+  <h2 style="margin-top:4px">Settings</h2>
+  <label class="f">Question bank</label>
+  <div class="small" id="bankInfo"></div>
+  <label class="f" for="fileInput">Use different bank files (.csv; pick one or several)</label>
+  <input type="file" id="fileInput" accept=".csv,text/csv" multiple style="width:100%">
+  <div class="small" style="margin-top:6px">Your answers and test history are saved in this browser only. Clearing site data resets them.</div>
+  <label class="f">Start over</label>
+  <button id="wipe" style="color:var(--bad)">Reset all my answers, score and tests</button>
+  <div style="text-align:right;margin-top:16px"><button class="primary" id="closeSettings">Done</button></div>
+</dialog>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script src="qcard.js"></script>
+<script src="bankload.js"></script>
+<script>
+const $ = s => document.querySelector(s);
+const el = QCard.el, LEVEL_NAMES = QCard.LEVEL_NAMES, QTYPES = QCard.QTYPES;
+const LS = 'study_qbank_practice_v1', TLS = 'study_qbank_tests_v1';
+// set: ids in the practice set (in order); st: per-question practice state; done: ids answered or revealed ever
+const S = { bank: [], byId: new Map(), bankFiles: [], set: [], st: {}, done: new Set(), filter: 'todo', q: '', focus: null,
+            lo: 1, hi: 10, prefTopics: null, prefTypes: null, mode: 'practice' };
+// test: the test in progress (or null); history: finished tests, newest first; view: index into history being reviewed
+const T = { test: null, history: [], view: null, reviewFilter: 'all', open: new Set(), timer: null };
+
+function save(){ try{ localStorage.setItem(LS, JSON.stringify({set: S.set, st: S.st, done: [...S.done], lo: S.lo, hi: S.hi, mode: S.mode,
+  topics: [...document.querySelectorAll('#topics .chip.on')].map(c => c.dataset.topic),
+  types: [...document.querySelectorAll('#types .chip.on')].map(c => c.dataset.key),
+  count: $('#count').value, testCount: $('#testCount').value, timed: $('#timed').checked, secs: $('#secs').value, showLevel: $('#showLevel').checked,
+  onlySupported: $('#onlySupported').checked, hideDisputed: $('#hideDisputed').checked, includeDone: $('#includeDone').checked })) }catch(e){} }
+function saveTests(){ try{ localStorage.setItem(TLS, JSON.stringify({test: T.test, history: T.history.slice(0, 30)})) }catch(e){} }
+function load(key){ try{ return JSON.parse(localStorage.getItem(key) || '{}') }catch(e){ return {} } }
+function toast(msg){ const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 2600) }
+const stOf = id => S.st[id] || (S.st[id] = {});
+const isDone = st => !!(st.submitted || st.revealed);
+
+// ---------- CSV ----------
+function parseCSV(text){
+  const rows = []; let row = [], f = '', q = false;
+  text = text.replace(/^\uFEFF/, '');
+  for(let i = 0; i < text.length; i++){
+    const c = text[i];
+    if(q){ if(c === '"'){ if(text[i + 1] === '"'){ f += '"'; i++ } else q = false } else f += c }
+    else if(c === '"') q = true;
+    else if(c === ','){ row.push(f); f = '' }
+    else if(c === '\n' || c === '\r'){ if(c === '\r' && text[i + 1] === '\n') i++; row.push(f); rows.push(row); row = []; f = '' }
+    else f += c;
+  }
+  if(f !== '' || row.length){ row.push(f); rows.push(row) }
+  const head = (rows.shift() || []).map(h => h.trim().toLowerCase());
+  return rows.filter(r => r.length > 1 || (r[0] || '').trim()).map(r => Object.fromEntries(head.map((h, i) => [h, r[i] ?? ''])));
+}
+function levelNum(v){ const s = String(v ?? '').trim().toLowerCase(), alias = {}; if(s in alias) return alias[s]; const n = parseInt(s, 10); return n >= 1 && n <= 10 ? n : 5 }
+function hashId(s){ let h = 2166136261; for(const ch of s){ h ^= ch.codePointAt(0); h = Math.imul(h, 16777619) } return (h >>> 0).toString(16) }
+function splitCheck(verdict, evidence, label, url){
+  const [ev, ...rest] = (evidence || '').split(' | ');   // the bank stores "evidence | note" for contradicted questions
+  const ck = {verdict, evidence: ev.trim(), note: rest.join(' | ').trim()};
+  if(label) ck.source_ref = {label, url: url || '', kind: / p\. /.test(label) ? 'book' : 'web', title: label};
+  return ck;
+}
+function rowToQ(r){
+  const choices = [];
+  'abcde'.split('').forEach(l => { const t = (r['choice_' + l] || '').trim(); if(t) choices.push({letter: l.toUpperCase(), text: t, why: (r['why_' + l] || '').trim()}) });
+  const answer = (r.answer || '').trim().toUpperCase();
+  if(!(r.stem || '').trim() || choices.length < 4 || !choices.some(c => c.letter === answer)) return null;
+  return { id: r.id || hashId(r.stem.toLowerCase()), topic: r.topic || 'General', level: levelNum(r.level),
+    qtype: QTYPES[(r.qtype || '').trim()] ? r.qtype.trim() : '',
+    stem: r.stem.trim(), choices, answer, explanation: (r.explanation || '').trim(), objective: (r.objective || '').trim(), source: r.source || '',
+    check: r.check ? splitCheck(r.check, r.evidence, r.check_source, r.check_url) : null,
+    key_check: r.key_check ? {verdict: r.key_check, pick: r.key_pick || '', note: r.key_note || ''} : null };
+}
+function useBank(rows, name){
+  S.bank = rows.map(rowToQ).filter(Boolean);
+  S.byId = new Map(S.bank.map(q => [q.id, q]));
+  S.set = S.set.filter(id => S.byId.has(id));
+  const n = S.bank.length;
+  $('#bankDot').classList.toggle('ok', n > 0);
+  $('#bankText').textContent = n ? `${n.toLocaleString()} questions in bank` : 'Bank is empty';
+  const info = $('#bankInfo'); info.textContent = n ? `${name}: ${n.toLocaleString()} questions across ${new Set(S.bank.map(q => q.topic)).size} topics.` : `${name} has no questions.`;
+  if(S.bankFiles.length > 1) info.append(document.createElement('br'), S.bankFiles.map(f => `${f.name} (${f.rows})`).join(' · '));
+  buildChips();
+}
+
+// ---------- choosing questions (shared by practice and tests) ----------
+function filtersOk(q){
+  return q.level >= S.lo && q.level <= S.hi
+    && (!$('#onlySupported').checked || (q.check && q.check.verdict === 'supported'))
+    && (!$('#hideDisputed').checked || !(q.key_check && q.key_check.verdict === 'disputed'))
+    && ($('#includeDone').checked || !S.done.has(q.id)) && !S.set.includes(q.id);
+}
+const onTopics = () => new Set([...document.querySelectorAll('#topics .chip.on')].map(c => c.dataset.topic));
+const onTypes = () => new Set([...document.querySelectorAll('#types .chip.on')].map(c => c.dataset.key));
+function available(){ const tp = onTopics(), ty = onTypes(); return S.bank.filter(q => tp.has(q.topic) && ty.has(q.qtype) && filtersOk(q)) }
+function buildChips(){
+  const topics = [...new Set(S.bank.map(q => q.topic))].sort();
+  const types = Object.keys(QTYPES).filter(k => S.bank.some(q => q.qtype === k));
+  if(S.bank.some(q => !QTYPES[q.qtype])) types.push('');
+  const mk = (box, label, data, on) => {
+    const c = el('span', 'chip' + (on ? ' on' : '')); c.tabIndex = 0; c.setAttribute('role', 'checkbox');
+    Object.assign(c.dataset, data); c.append(label, el('small'));
+    const tog = () => { c.classList.toggle('on'); updateCounts(); save() };
+    c.onclick = tog; c.onkeydown = e => { if(e.key === ' ' || e.key === 'Enter'){ e.preventDefault(); tog() } };
+    $(box).appendChild(c);
+  };
+  $('#topics').innerHTML = ''; $('#types').innerHTML = '';
+  topics.forEach(t => mk('#topics', t, {topic: t}, S.prefTopics ? S.prefTopics.includes(t) : true));
+  types.forEach(k => mk('#types', QTYPES[k] || 'Other', {key: k}, S.prefTypes ? S.prefTypes.includes(k) : true));
+  updateCounts();
+}
+function updateCounts(){
+  const tp = onTopics(), ty = onTypes();
+  document.querySelectorAll('#topics .chip').forEach(c => { const n = S.bank.filter(q => q.topic === c.dataset.topic && ty.has(q.qtype) && filtersOk(q)).length; c.querySelector('small').textContent = n; c.classList.toggle('dry', !n); c.setAttribute('aria-checked', c.classList.contains('on')) });
+  document.querySelectorAll('#types .chip').forEach(c => { const n = S.bank.filter(q => q.qtype === c.dataset.key && tp.has(q.topic) && filtersOk(q)).length; c.querySelector('small').textContent = n; c.classList.toggle('dry', !n); c.setAttribute('aria-checked', c.classList.contains('on')) });
+  const nt = tp.size, ny = ty.size, avail = available().length;
+  $('#topicCount').textContent = `${nt} topic${nt === 1 ? '' : 's'} selected`;
+  $('#typeCount').textContent = `${ny} question type${ny === 1 ? '' : 's'}`;
+  $('#avail').textContent = `${avail.toLocaleString()} question${avail === 1 ? '' : 's'} available with these choices.`;
+  if(S.mode === 'test') renderTestIntroInfo();
+}
+function shuffle(a){ for(let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]] } return a }
+// pick up to `want` questions, round-robin across the selected topics so they're mixed evenly
+function pick(want){
+  const tp = onTopics(), ty = onTypes();
+  const pools = shuffle([...tp].map(t => shuffle(S.bank.filter(q => q.topic === t && ty.has(q.qtype) && filtersOk(q)))).filter(p => p.length));
+  const picked = [];
+  while(picked.length < want && pools.some(p => p.length)) pools.forEach(p => { if(p.length && picked.length < want) picked.push(p.pop()) });
+  return shuffle(picked);
+}
+
+// ---------- practice ----------
+function draw(){
+  if(!S.bank.length) return toast('The question bank is empty');
+  if(!onTopics().size || !onTypes().size) return toast('Pick at least one topic and one question type');
+  const want = Math.max(1, +$('#count').value || 10), picked = pick(want);
+  if(!picked.length){ $('#status').textContent = 'No questions left that match. Try more topics or levels, or tick “Include questions I\'ve already done”.'; return }
+  picked.forEach(q => { S.set.push(q.id); if($('#includeDone').checked) S.st[q.id] = {flagged: (S.st[q.id] || {}).flagged} });
+  $('#status').textContent = `Added ${picked.length} question${picked.length === 1 ? '' : 's'}` + (picked.length < want ? ` (only ${picked.length} matched).` : '.');
+  S.filter = 'todo'; S.focus = picked[0].id; stOf(picked[0].id).open = true;
+  save(); updateCounts(); render();
+  document.querySelector('.qcard.focus')?.scrollIntoView({block: 'start', behavior: 'smooth'});
+}
+$('#drawBtn').onclick = draw;
+$('#newSetBtn').onclick = () => {
+  const open = S.set.filter(id => !isDone(stOf(id))).length;
+  if(open && !confirm(`Start a new set? The ${open} unanswered question${open === 1 ? '' : 's'} in this set go back into the bank.`)) return;
+  S.set = []; save(); updateCounts(); render(); draw();
+};
+
+// ---------- difficulty ----------
+function rangeSlider(box, {min = 1, max = 10, lo, hi, hardFrom = 7, onChange}){
+  box.classList.add('range2'); box.innerHTML = '';
+  const mk = (tag, cls) => { const e = document.createElement(tag); if(cls) e.className = cls; return e };
+  const track = mk('div', 'track'), fill = mk('div', 'fill'), ticks = mk('div', 'ticks');
+  const a = mk('input'), b = mk('input');
+  [a, b].forEach((x, i) => { x.type = 'range'; x.min = min; x.max = max; x.step = 1; x.setAttribute('aria-label', i ? 'Highest difficulty' : 'Lowest difficulty') });
+  a.value = lo; b.value = hi;
+  const pos = v => `calc(9px + ${(v - min) / (max - min)} * (100% - 18px))`;
+  for(let n = min; n <= max; n++){ const t = mk('span', n >= hardFrom ? 'hard' : ''); t.textContent = n; t.style.left = pos(n); ticks.appendChild(t) }
+  box.append(track, fill, a, b, ticks);
+  function paint(){
+    const l = +a.value, h = +b.value, span = h - l;
+    fill.style.left = pos(l); fill.style.width = `calc(${span / (max - min)} * (100% - 18px))`;
+    fill.classList.toggle('hard', h >= hardFrom);
+    fill.style.setProperty('--hardstart', span ? Math.max(0, Math.min(100, (hardFrom - 0.5 - l) / span * 100)) + '%' : '0%');
+    a.style.zIndex = (l === h && l > (min + max) / 2) ? 3 : 1; b.style.zIndex = 2;
+    [...ticks.children].forEach((t, i) => t.classList.toggle('in', i + min >= l && i + min <= h));
+    a.setAttribute('aria-valuetext', `from level ${l}`); b.setAttribute('aria-valuetext', `to level ${h}`);
+  }
+  const fire = () => { paint(); onChange && onChange(+a.value, +b.value) };
+  a.oninput = () => { if(+a.value > +b.value) a.value = b.value; fire() };
+  b.oninput = () => { if(+b.value < +a.value) b.value = a.value; fire() };
+  paint();
+  return { get: () => [+a.value, +b.value] };
+}
+function showRange(){
+  const v = $('#rangeVal'); v.textContent = '';
+  v.append(el('b', '', S.lo === S.hi ? `${S.lo}` : `${S.lo}–${S.hi}`), '/10 · ' + (S.lo === S.hi ? LEVEL_NAMES[S.lo] : `${LEVEL_NAMES[S.lo]} → ${LEVEL_NAMES[S.hi]}`));
+  v.classList.toggle('hard', S.hi >= 7);
+}
+
+// ---------- practice rendering ----------
+function resultOf(q){ const st = stOf(q.id); return st.submitted ? (st.chosen === q.answer ? 'correct' : 'incorrect') : st.revealed ? 'revealed' : 'todo' }
+function inSet(){ return S.set.map(id => S.byId.get(id)).filter(Boolean) }
+function visible(){
+  const s = S.q.toLowerCase();
+  return inSet().filter(q => {
+    const r = resultOf(q), st = stOf(q.id);
+    const ok = S.filter === 'all' || (S.filter === 'flagged' ? st.flagged : S.filter === 'todo' ? r === 'todo' : r === S.filter);
+    return ok && (!s || [q.stem, q.topic, q.objective, ...q.choices.map(c => c.text)].join(' ').toLowerCase().includes(s));
+  });
+}
+function cardFor(q){
+  const st = stOf(q.id);
+  const n = QCard.render(q, st, {
+    cls: S.focus === q.id ? 'focus' : '',
+    onOpen: () => { st.open = true; S.focus = q.id; save(); refresh(q) },
+    onChoose: l => { st.chosen = l; S.focus = q.id; refresh(q) },
+    onSubmit: () => submit(q),
+    onReveal: () => { st.revealed = true; S.done.add(q.id); save(); refresh(q); renderScore(); renderTabs(); updateCounts() },
+    actions: a => {
+      const f = el('button', 'flagbtn' + (st.flagged ? ' on' : ''), st.flagged ? '⚑ Flagged' : '⚑ Flag'); f.onclick = () => { st.flagged = !st.flagged; save(); refresh(q); renderTabs() };
+      a.append(f);
+      if(isDone(st)){ const r = el('button', '', '↺ Try again'); r.onclick = () => { S.st[q.id] = {open: true, flagged: st.flagged}; save(); refresh(q); renderScore(); renderTabs() }; a.append(r) }
+      else if(st.open){ const c = el('button', '', '▴ Close'); c.onclick = () => { st.open = false; st.chosen = null; save(); refresh(q) }; a.append(c) }
+    },
+  });
+  n.onmousedown = () => { if(S.focus !== q.id){ S.focus = q.id; document.querySelectorAll('#qlist .qcard.focus').forEach(x => x.classList.remove('focus')); n.classList.add('focus') } };
+  return n;
+}
+function submit(q){
+  const st = stOf(q.id); if(!st.chosen || isDone(st)) return;
+  st.submitted = true; st.at = Date.now(); S.done.add(q.id);
+  save(); refresh(q); renderScore(); renderTabs(); updateCounts();
+}
+function refresh(q){ const old = document.querySelector(`#qlist .qcard[data-id="${CSS.escape(q.id)}"]`); if(old){ const n = cardFor(q); old.replaceWith(n); StudyBank.renderMath(n) } else render() }
+function renderTabs(){
+  const qs = inSet(), c = {todo: 0, correct: 0, incorrect: 0, flagged: 0, all: qs.length};
+  qs.forEach(q => { const r = resultOf(q); if(c[r] != null) c[r]++; if(stOf(q.id).flagged) c.flagged++ });
+  document.querySelectorAll('#tabs button').forEach(b => { b.classList.toggle('on', b.dataset.f === S.filter); b.querySelector('span').textContent = c[b.dataset.f] });
+  $('#redoBtn').disabled = !c.incorrect;
+}
+function allTime(){
+  const all = Object.entries(S.st).filter(([id, st]) => st.submitted && S.byId.has(id));
+  return {n: all.length, right: all.filter(([id, st]) => st.chosen === S.byId.get(id).answer).length};
+}
+function renderScore(){
+  const box = $('#score'); box.innerHTML = '';
+  const qs = inSet(), ans = qs.filter(q => stOf(q.id).submitted), right = ans.filter(q => stOf(q.id).chosen === q.answer).length, at = allTime();
+  const tile = (big, small, frac) => { const d = el('div'); d.append(el('b', '', big), el('span', '', small)); if(frac != null){ const m = el('div', 'meter'), f = el('div'); f.style.width = (frac * 100) + '%'; m.append(f); d.append(m) } box.append(d) };
+  tile(`${ans.length} / ${qs.length}`, 'answered in this set');
+  tile(ans.length ? Math.round(right / ans.length * 100) + '%' : '–', `correct in this set (${right})`, ans.length ? right / ans.length : null);
+  tile(at.n ? Math.round(at.right / at.n * 100) + '%' : '–', `all time (${at.right} of ${at.n})`, at.n ? at.right / at.n : null);
+}
+function render(){
+  renderTabs(); renderScore();
+  const box = $('#qlist'); box.innerHTML = '';
+  const list = visible();
+  if(!list.length){
+    const msg = !S.bank.length ? 'The question bank hasn’t loaded. If you opened this file directly, load the CSV files from ⚙ Settings.'
+      : !S.set.length ? 'No questions yet. Pick topics, question types and a difficulty on the left, then “Add questions”.'
+      : S.filter === 'todo' ? 'All done in this set. Add more questions, or look at the Incorrect tab.' : 'No questions in this view.';
+    box.appendChild(el('div', 'empty', msg)); return;
+  }
+  list.forEach(q => box.appendChild(cardFor(q)));
+  StudyBank.renderMath(box);
+}
+document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => { S.filter = b.dataset.f; render() });
+$('#search').oninput = e => { S.q = e.target.value; render() };
+$('#redoBtn').onclick = () => {
+  const wrong = inSet().filter(q => resultOf(q) === 'incorrect');
+  wrong.forEach(q => { S.st[q.id] = {flagged: stOf(q.id).flagged} });
+  S.filter = 'todo'; save(); render(); toast(`${wrong.length} question${wrong.length === 1 ? '' : 's'} ready to try again`);
+};
+$('#printSetBtn').onclick = () => {
+  const qs = inSet(); if(!qs.length) return toast('Add some questions first');
+  StudyBank.printQuiz(qs, document.title);
+};
+
+// ---------- practice test ----------
+const fmt = s => { s = Math.max(0, Math.round(s)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0') };
+const testQs = t => t.ids.map(id => S.byId.get(id)).filter(Boolean);
+
+function setMode(m){
+  S.mode = m;
+  document.querySelectorAll('#modes button').forEach(b => { b.classList.toggle('on', b.dataset.m === m); b.setAttribute('aria-selected', b.dataset.m === m) });
+  $('#practiceMain').hidden = m !== 'practice'; $('#testMain').hidden = m !== 'test';
+  $('#practiceCtl').hidden = m !== 'practice'; $('#testCtl').hidden = m !== 'test';
+  $('#asideTitle').textContent = m === 'test' ? 'Build a practice test' : 'Build a practice set';
+  $('#keys').innerHTML = m === 'test'
+    ? 'Keys: <kbd>1</kbd>–<kbd>5</kbd> choose · <kbd>←</kbd>/<kbd>→</kbd> previous/next · <kbd>F</kbd> flag'
+    : 'Keys: <kbd>J</kbd>/<kbd>K</kbd> move · <kbd>Space</kbd> open · <kbd>1</kbd>–<kbd>5</kbd> choose · <kbd>Enter</kbd> submit · <kbd>F</kbd> flag';
+  $('#status').textContent = '';
+  save(); if(m === 'test') renderTest(); else { $('#layout').classList.remove('solo'); render() }
+  updateCounts();
+}
+document.querySelectorAll('#modes button').forEach(b => b.onclick = () => setMode(b.dataset.m));
+$('#showLevel').onchange = save;
+$('#timed').onchange = () => { $('#secsRow').style.display = $('#timed').checked ? '' : 'none'; save(); renderTestIntroInfo() };
+['#testCount', '#secs'].forEach(id => $(id).oninput = () => { save(); renderTestIntroInfo() });
+
+function startTest(){
+  if(T.test) return setMode('test');
+  if(!S.bank.length) return toast('The question bank is empty');
+  if(!onTopics().size || !onTypes().size) return toast('Pick at least one topic and one question type');
+  const want = Math.max(1, +$('#testCount').value || 20), picked = pick(want);
+  if(!picked.length){ $('#status').textContent = 'No questions match. Try more topics or levels, or tick “Include questions I\'ve already done”.'; return }
+  const timed = $('#timed').checked, secs = Math.max(15, +$('#secs').value || 90);
+  T.test = { ids: picked.map(q => q.id), answers: {}, flags: {}, i: 0, started: Date.now(), timed, secs, showLevel: $('#showLevel').checked,
+             deadline: timed ? Date.now() + picked.length * secs * 1000 : null,
+             settings: {topics: [...onTopics()], types: [...onTypes()], lo: S.lo, hi: S.hi} };
+  if(picked.length < want) toast(`Only ${picked.length} questions matched, so the test has ${picked.length}.`);
+  T.view = null; saveTests(); renderTest();
+}
+$('#startTestBtn').onclick = startTest;
+
+function endTest(auto){
+  const t = T.test; if(!t) return;
+  const qs = testQs(t), unanswered = qs.filter(q => !t.answers[q.id]).length;
+  if(!auto && !confirm(unanswered ? `End the test? ${unanswered} question${unanswered === 1 ? ' is' : 's are'} unanswered and will count as wrong.` : 'End the test and see your score?')) return;
+  const correct = qs.filter(q => t.answers[q.id] === q.answer).length;
+  const res = { at: Date.now(), ids: t.ids, answers: t.answers, flags: t.flags, n: qs.length, correct,
+                answered: qs.length - unanswered, secsUsed: Math.round(((t.deadline && auto ? t.deadline : Date.now()) - t.started) / 1000),
+                timed: t.timed, secs: t.secs, auto: !!auto, settings: t.settings };
+  // answered questions count as done (practice won't draw them again) and towards the all-time score
+  qs.forEach(q => { const a = t.answers[q.id]; if(a){ S.done.add(q.id); if(!S.set.includes(q.id)) S.st[q.id] = {submitted: true, chosen: a, at: res.at, flagged: !!t.flags[q.id]} } });
+  T.history.unshift(res); T.test = null; T.view = 0; T.reviewFilter = 'all'; T.open = new Set();
+  save(); saveTests(); updateCounts(); renderTest();
+  window.scrollTo({top: 0});
+  if(auto) toast("Time's up. The test has been scored.");
+}
+
+function tick(){
+  const t = T.test, box = $('#tTimer'); if(!t || !box) return;
+  if(t.deadline){
+    const left = (t.deadline - Date.now()) / 1000;
+    box.textContent = '⏱ ' + fmt(left) + ' left'; box.classList.toggle('low', left < 60);
+    if(left <= 0) endTest(true);
+  } else box.textContent = '⏱ ' + fmt((Date.now() - t.started) / 1000);
+}
+
+function renderTest(){
+  clearInterval(T.timer);
+  const box = $('#testMain'); box.innerHTML = '';
+  $('#layout').classList.toggle('solo', !!T.test);
+  $('#startTestBtn').textContent = T.test ? 'Resume test' : 'Start test';
+  if(T.test){ renderActiveTest(box); StudyBank.renderMath(box); return }
+  if(T.view != null && T.history[T.view]){ renderResults(box, T.history[T.view]); StudyBank.renderMath(box); return }
+  renderIntro(box);
+}
+function renderTestIntroInfo(){
+  const info = $('#testInfo'); if(!info) return;
+  const n = Math.min(Math.max(1, +$('#testCount').value || 20), available().length);
+  info.textContent = !n ? 'No questions match your choices on the left.'
+    : `${n} question${n === 1 ? '' : 's'}` + ($('#timed').checked ? `, ${fmt(n * Math.max(15, +$('#secs').value || 90))} total time` : ', untimed') + '.';
+}
+function renderIntro(box){
+  const p = el('div', 'panel intro');
+  p.append(el('h2', '', 'Practice test'));
+  [`Answer a set of questions in one go, like an exam block: no explanations until you finish. Choose the topics, question types and difficulty on the left, set the number of questions, then Start test.`,
+   `You can move back and forth, change answers and flag questions until you end the test. Then you get your score, a breakdown by topic, type and level, and every question with its explanation.`,
+   `During the test, questions don't show their topic, question type or fact-check status, since those can hint at the answer. Tick “Show each question's difficulty” to see the level.`]
+    .forEach(t => p.append(el('p', '', t)));
+  const info = el('p'); info.id = 'testInfo'; info.style.color = 'var(--ink)'; info.style.fontWeight = '600'; p.append(info);
+  const row = el('div', 'row'); const go = el('button', 'primary', 'Start test'); go.onclick = startTest; row.append(go); p.append(row);
+  box.append(p);
+  if(T.history.length){
+    const h = el('div', 'panel'); h.style.marginTop = '16px'; h.style.maxWidth = '920px';
+    h.append(el('h2', '', 'Past tests'));
+    const tbl = el('table', 'hist'), hr = tbl.createTHead().insertRow();
+    ['Date', 'Questions', 'Score', 'Time', ''].forEach(x => hr.append(el('th', '', x)));
+    const body = tbl.createTBody();
+    T.history.forEach((r, i) => {
+      const tr = body.insertRow(); tr.className = 'click'; tr.onclick = () => { T.view = i; T.reviewFilter = 'all'; T.open = new Set(); renderTest(); window.scrollTo({top: 0}) };
+      [new Date(r.at).toLocaleString([], {dateStyle: 'medium', timeStyle: 'short'}), r.n, `${Math.round(r.correct / Math.max(1, r.n) * 100)}% (${r.correct}/${r.n})`,
+       fmt(r.secsUsed) + (r.timed ? ' (timed)' : ''), 'Review →'].forEach(x => tr.insertCell().textContent = x);
+    });
+    h.append(tbl); box.append(h);
+  }
+  renderTestIntroInfo();
+}
+function renderActiveTest(box){
+  const t = T.test, qs = testQs(t);
+  if(!qs.length){ T.test = null; saveTests(); return renderTest() }
+  t.i = Math.max(0, Math.min(qs.length - 1, t.i));
+  const q = qs[t.i], answered = qs.filter(x => t.answers[x.id]).length;
+  const bar = el('div', 'testbar');
+  bar.append(el('span', 'qpos', `Question ${t.i + 1} of ${qs.length}`), el('span', 'small', `${answered} answered`));
+  const tm = el('span', 'timer'); tm.id = 'tTimer'; bar.append(tm, el('span', 'spacer'));
+  const end = el('button', 'primary', 'End test'); end.onclick = () => endTest(false); bar.append(end);
+  box.append(bar);
+  const grid = el('div', 'navgrid'); grid.setAttribute('aria-label', 'Questions');
+  qs.forEach((x, i) => {
+    const b = el('button', (t.answers[x.id] ? 'ans' : '') + (i === t.i ? ' cur' : '') + (t.flags[x.id] ? ' flag' : ''), String(i + 1));
+    b.title = `Question ${i + 1}` + (t.answers[x.id] ? ' (answered)' : '') + (t.flags[x.id] ? ' (flagged)' : '');
+    b.onclick = () => goTo(i); grid.append(b);
+  });
+  box.append(grid);
+  const card = QCard.render(q, {open: true, chosen: t.answers[q.id] || null, flagged: !!t.flags[q.id]}, {
+    noSubmit: true, meta: t.showLevel ? 'level' : 'none',   // no topic / type / fact-check tags during a test: they can hint at the answer
+    onChoose: l => { t.answers[q.id] = t.answers[q.id] === l ? undefined : l; if(!t.answers[q.id]) delete t.answers[q.id]; saveTests(); renderTest() },
+  });
+  box.append(card);
+  const nav = el('div', 'testnav');
+  const prev = el('button', '', '← Previous'); prev.disabled = t.i === 0; prev.onclick = () => goTo(t.i - 1);
+  const flag = el('button', 'flagbtn', t.flags[q.id] ? '⚑ Flagged' : '⚑ Flag'); if(t.flags[q.id]) flag.style.cssText = 'background:#b7791f;color:#fff;border-color:#b7791f';
+  flag.onclick = () => toggleFlag();
+  const next = t.i < qs.length - 1 ? el('button', 'primary', 'Next →') : el('button', 'primary', 'End test');
+  next.onclick = () => t.i < qs.length - 1 ? goTo(t.i + 1) : endTest(false);
+  nav.append(prev, flag, el('span', 'spacer'), next);
+  box.append(nav);
+  tick(); T.timer = setInterval(tick, 1000);
+}
+function goTo(i){ const t = T.test; if(!t) return; t.i = i; saveTests(); renderTest(); window.scrollTo({top: 0}) }
+function toggleFlag(){ const t = T.test, q = testQs(t)[t.i]; if(t.flags[q.id]) delete t.flags[q.id]; else t.flags[q.id] = true; saveTests(); renderTest() }
+
+function breakdownTable(title, qs, r, keyOf, labelOf, sortKey){
+  const groups = new Map();
+  qs.forEach(q => { const k = keyOf(q), g = groups.get(k) || {n: 0, ok: 0}; g.n++; if(r.answers[q.id] === q.answer) g.ok++; groups.set(k, g) });
+  const wrap = el('div', 'panel'), tbl = el('table', 'bd'), hr = tbl.createTHead().insertRow();
+  wrap.append(el('h2', '', title));
+  [title.replace(/^By /, ''), 'Correct', ''].forEach(x => hr.append(el('th', '', x.charAt(0).toUpperCase() + x.slice(1))));
+  const body = tbl.createTBody();
+  [...groups.entries()].sort(sortKey || ((a, b) => String(labelOf(a[0])).localeCompare(labelOf(b[0])))).forEach(([k, g]) => {
+    const tr = body.insertRow(); tr.insertCell().textContent = labelOf(k);
+    tr.insertCell().textContent = `${g.ok}/${g.n}`;
+    const c = tr.insertCell(), pct = Math.round(g.ok / g.n * 100), bar = el('span', 'bar'), fill = el('i');
+    fill.style.width = pct + '%'; bar.append(fill); c.append(pct + '%', bar);
+  });
+  wrap.append(tbl); return wrap;
+}
+function renderResults(box, r){
+  const qs = testQs(r), pct = Math.round(r.correct / Math.max(1, r.n) * 100);
+  const top = el('div', 'panel'); top.style.maxWidth = '920px';
+  const hero = el('div', 'hero');
+  const big = el('div'); big.append(el('div', 'big', pct + '%'), el('div', 'sub', `${r.correct} of ${r.n} correct`));
+  const det = el('div', 'sub');
+  det.append(`${r.answered} answered · ${r.n - r.answered} unanswered`, document.createElement('br'),
+    `Time: ${fmt(r.secsUsed)}` + (r.timed ? ` of ${fmt(r.n * r.secs)}` + (r.auto ? " (time ran out)" : '') : '') + ` · ${fmt(r.secsUsed / Math.max(1, r.n))} per question`,
+    document.createElement('br'), new Date(r.at).toLocaleString([], {dateStyle: 'medium', timeStyle: 'short'}));
+  hero.append(big, det, el('span', 'spacer'));
+  const again = el('button', 'primary', 'New test'); again.onclick = () => { T.view = null; renderTest() };
+  const prt = el('button', '', '🖨 Print'); prt.onclick = () => StudyBank.printQuiz(qs, document.title + ' — Practice Test');
+  hero.append(prt, again); top.append(hero);
+  const bd = el('div', 'breakdown');
+  bd.append(breakdownTable('By topic', qs, r, q => q.topic, k => k),
+            breakdownTable('By type', qs, r, q => q.qtype, k => QTYPES[k] || 'Other'),
+            breakdownTable('By level', qs, r, q => q.level, k => `L${k} ${LEVEL_NAMES[k]}`, (a, b) => a[0] - b[0]));
+  top.append(bd); box.append(top);
+
+  // every question, with its result; click to see the explanation
+  const res = q => !r.answers[q.id] ? 'unanswered' : r.answers[q.id] === q.answer ? 'correct' : 'incorrect';
+  const counts = {all: qs.length, incorrect: 0, unanswered: 0, correct: 0, flagged: 0};
+  qs.forEach(q => { counts[res(q)]++; if(r.flags[q.id]) counts.flagged++ });
+  const tb = el('div', 'toolbar'); tb.style.marginTop = '16px';
+  const tabs = el('div', 'tabs');
+  [['all', 'All'], ['incorrect', 'Incorrect'], ['unanswered', 'Unanswered'], ['correct', 'Correct'], ['flagged', '⚑ Flagged']].forEach(([k, label]) => {
+    const b = el('button', T.reviewFilter === k ? 'on' : '', `${label} ${counts[k]}`); b.onclick = () => { T.reviewFilter = k; renderTest() }; tabs.append(b);
+  });
+  const openAll = el('button', '', 'Open all'); openAll.onclick = () => { qs.forEach(q => T.open.add(q.id)); renderTest() };
+  tb.append(tabs, openAll); box.append(tb);
+  const grid = el('div', 'navgrid');
+  qs.forEach((q, i) => { const k = res(q), b = el('button', (k === 'correct' ? 'ok' : k === 'incorrect' ? 'bad' : '') + (r.flags[q.id] ? ' flag' : ''), String(i + 1));
+    b.title = `Question ${i + 1}: ${k}`; b.onclick = () => { T.reviewFilter = 'all'; T.open.add(q.id); renderTest(); document.querySelector(`#testMain .qcard[data-id="${CSS.escape(q.id)}"]`)?.scrollIntoView({block: 'start', behavior: 'smooth'}) };
+    grid.append(b) });
+  box.append(grid);
+  const list = el('div', 'qlist');
+  qs.forEach((q, i) => {
+    const k = res(q);
+    if(T.reviewFilter !== 'all' && (T.reviewFilter === 'flagged' ? !r.flags[q.id] : k !== T.reviewFilter)) return;
+    const a = r.answers[q.id], st = a ? {submitted: true, chosen: a, open: T.open.has(q.id), flagged: !!r.flags[q.id]}
+                                      : {revealed: true, skipped: true, open: T.open.has(q.id), flagged: !!r.flags[q.id]};
+    const card = QCard.render(q, st, { onOpen: () => { T.open.add(q.id); renderTest() },
+      actions: x => { if(T.open.has(q.id)){ const c = el('button', '', '▴ Close'); c.onclick = () => { T.open.delete(q.id); renderTest() }; x.append(c) } } });
+    card.querySelector('.meta').prepend(el('span', 'tag', `Q${i + 1}`));
+    list.append(card);
+  });
+  if(!list.childNodes.length) list.append(el('div', 'empty', 'No questions in this view.'));
+  box.append(list);
+}
+
+// ---------- keyboard ----------
+document.addEventListener('keydown', e => {
+  if(['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target.tagName) || e.target.classList.contains('chip') || e.metaKey || e.ctrlKey || e.altKey || $('#settings').open) return;
+  if(e.target.tagName === 'BUTTON' && (e.key === 'Enter' || e.key === ' ')) return;
+  const k = e.key.toLowerCase();
+  if(S.mode === 'test' && T.test){
+    const t = T.test, qs = testQs(t), q = qs[t.i];
+    if(/^[1-5]$/.test(k) && q.choices[+k - 1]){ t.answers[q.id] = q.choices[+k - 1].letter; saveTests(); renderTest() }
+    else if((k === 'arrowright' || k === 'n' || k === 'enter') && t.i < qs.length - 1) goTo(t.i + 1);
+    else if((k === 'arrowleft' || k === 'p') && t.i > 0) goTo(t.i - 1);
+    else if(k === 'f') toggleFlag();
+    else return;
+    e.preventDefault(); return;
+  }
+  if(S.mode !== 'practice') return;
+  const list = visible(); if(!list.length) return;
+  let i = list.findIndex(q => q.id === S.focus); const q = list[i];
+  if(k === 'j' || k === 'arrowdown'){ i = Math.min(list.length - 1, i + 1) }
+  else if(k === 'k' || k === 'arrowup'){ i = Math.max(0, i - 1) }
+  else if(!q) return;
+  else { const st = stOf(q.id);
+    if(k === ' ' && !st.open){ st.open = true; save(); refresh(q) }
+    else if(/^[1-5]$/.test(k) && !isDone(st)){ const c = q.choices[+k - 1]; if(c){ st.open = true; st.chosen = c.letter; refresh(q) } }
+    else if(k === 'enter' && st.open && st.chosen && !isDone(st)) submit(q);
+    else if(k === 'f'){ st.flagged = !st.flagged; save(); refresh(q); renderTabs() }
+    else return;
+    e.preventDefault(); return;
+  }
+  if(i < 0) i = 0; S.focus = list[i].id;
+  document.querySelectorAll('#qlist .qcard.focus').forEach(x => x.classList.remove('focus'));
+  const n = document.querySelector(`#qlist .qcard[data-id="${CSS.escape(S.focus)}"]`); n?.classList.add('focus'); n?.scrollIntoView({block: 'nearest', behavior: 'smooth'});
+  e.preventDefault();
+});
+
+// ---------- settings ----------
+$('#settingsBtn').onclick = () => $('#settings').showModal();
+$('#closeSettings').onclick = () => $('#settings').close();
+$('#fileInput').onchange = async e => {
+  if(!e.target.files.length) return;
+  S.prefTopics = [...onTopics()]; S.prefTypes = [...onTypes()];
+  const res = await StudyBank.fromFiles(e.target.files, parseCSV); S.bankFiles = res.files;
+  useBank(res.rows, res.label); S.mode === 'test' ? renderTest() : render(); toast(`Loaded ${S.bank.length} questions from ${res.label}`);
+};
+$('#wipe').onclick = () => {
+  if(!confirm('Reset all your answers, flags, score and test history? The bank itself is not affected.')) return;
+  S.set = []; S.st = {}; S.done = new Set(); T.test = null; T.history = []; T.view = null;
+  save(); saveTests(); updateCounts(); S.mode === 'test' ? renderTest() : render(); $('#settings').close();
+};
+['#onlySupported', '#hideDisputed', '#includeDone'].forEach(id => $(id).onchange = () => { updateCounts(); save() });
+$('#count').onchange = save;
+const setChips = (box, on) => { document.querySelectorAll(box + ' .chip').forEach(c => c.classList.toggle('on', on)); updateCounts(); save() };
+$('#allTopics').onclick = () => setChips('#topics', true); $('#noTopics').onclick = () => setChips('#topics', false);
+$('#allTypes').onclick = () => setChips('#types', true); $('#noTypes').onclick = () => setChips('#types', false);
+
+// ---------- start ----------
+(async function init(){
+  const saved = load(LS), tests = load(TLS);
+  S.set = saved.set || []; S.st = saved.st || {}; S.done = new Set(saved.done || []);
+  T.test = tests.test || null; T.history = tests.history || [];
+  Object.values(S.st).forEach(st => { if(!isDone(st)) st.chosen = null });   // unsubmitted picks don't survive a reload
+  if(saved.count) $('#count').value = saved.count;
+  if(saved.testCount) $('#testCount').value = saved.testCount;
+  if(saved.secs) $('#secs').value = saved.secs;
+  if(saved.timed) $('#timed').checked = true;
+  if(saved.showLevel) $('#showLevel').checked = true;
+  $('#secsRow').style.display = $('#timed').checked ? '' : 'none';
+  if(saved.lo && saved.hi){ S.lo = levelNum(saved.lo); S.hi = Math.max(S.lo, levelNum(saved.hi)) }
+  if(saved.onlySupported) $('#onlySupported').checked = true;
+  if(saved.hideDisputed === false) $('#hideDisputed').checked = false;
+  if(saved.includeDone) $('#includeDone').checked = true;
+  S.prefTopics = saved.topics || null; S.prefTypes = saved.types || null;
+  rangeSlider($('#levelRange'), {lo: S.lo, hi: S.hi, onChange: (l, h) => { S.lo = l; S.hi = h; showRange(); updateCounts(); save() }});
+  showRange();
+  // every .csv in the questions/ folder (plus an older questions.csv next to this page, if there is one)
+  StudyBank.brand('questions');
+  const res = await StudyBank.load('questions', 'questions.csv', parseCSV);
+  S.bankFiles = res.files;
+  useBank(res.rows, res.label);
+  if(!S.bank.length){
+    $('#bankText').textContent = 'No bank loaded';
+    $('#status').textContent = res.files.length ? `No questions in ${res.label}.` : "Couldn't find any .csv files in the questions/ folder. Load one from ⚙ Settings.";
+  }
+  setMode(T.test ? 'test' : (saved.mode === 'test' ? 'test' : 'practice'));
+  if(T.test && T.test.deadline && Date.now() >= T.test.deadline) endTest(true);   // time ran out while the page was closed
+})();
+</script>
+</body>
+</html>
