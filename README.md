@@ -314,7 +314,7 @@ On GitHub: **Settings → Pages → Deploy from a branch → `main` / `/docs`**.
 
 ## LLM settings and thinking mode
 
-Any OpenAI-compatible server works (llama.cpp, LM Studio, vLLM, SGLang, Ollama…), with a fallback to Ollama's own API. The temperature is 0.7 for writing (⚙ Settings) and 0 for cataloguing and every check.
+Any OpenAI-compatible server works (llama.cpp, LM Studio, vLLM, SGLang, Ollama…), with a fallback to Ollama's own API. The default temperature is 0.7 for writing (adjustable in ⚙ Settings or with `--temperature`), 0.2 for proposing categories, and 0 for chunk reading, sorting and every check. Check the recommended temperature and sampling settings (`top_p`, `top_k`, etc.) for the specific model you are running—0.7 works well for most instruct models, but some models perform better at a different value (especially if you turn on `--think`).
 
 **Thinking mode is off** in every request, turned off three ways so it works on any server: `/no_think`, `"chat_template_kwargs": {"enable_thinking": false}`, and `"think": false`. `--think` (on the apps, the `bank` commands and `catalog_books.py`) allows it again. Models that only think can't have it turned off, so use a hybrid or `-Instruct` model.
 
