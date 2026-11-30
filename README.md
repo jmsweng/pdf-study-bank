@@ -85,7 +85,7 @@ It works in five stages. Each one is saved as it goes, so **you can stop it with
 
 1. **Extract.** It pulls out the text of every page. Running headers and footers are removed, words hyphenated across lines are rejoined, and lines are reflowed into paragraphs. Each book is then split into **chunks** of about 6,000 characters (about two to four pages). Chunks start at chapter and section starts when the PDF has a table of contents (bookmarks). A top-level index, contents or bibliography gets its own chunk and is skipped. This happens once per book: an unchanged PDF is never read again, a changed one is re-read, and a deleted one is dropped.
 2. **Read.** One LLM call per chunk. The LLM writes a short title and a 2–4 sentence summary, lists the key terms and the abbreviations the text uses, and says whether the chunk is teaching material at all. Front matter, reference lists and blank pages are skipped.
-3. **Categories.** From all the summaries, the LLM proposes about `--categories` (default 12) content areas. These are like the content domains of a certification exam, not one per book. It also names the subject and lists the kinds of content that recur, which the apps use as the "Focus" options. For a big library, it proposes categories for each part of the catalog and then merges them.
+3. **Categories.** From all the summaries, the LLM proposes about `--categories` (default 12) content areas. These are like the content domains of a certification exam, not one per book. It also names the subject, lists the kinds of content that recur (used as flashcard "Focus" options), and proposes 4–6 **question types** tailored to your books (which you can also add, edit, or delete in **📚 Books → Edit question types**). For a big library, it proposes categories for each part of the catalog and then merges them.
 4. **Sort.** Every chunk gets a main category, plus a second one when a large part of it clearly belongs there too.
 5. **Write.** It saves `library/catalog.json`, which the apps use, and `library/catalog.md`, a readable list of books, categories and which pages went where.
 
@@ -251,7 +251,7 @@ python study_flashcards.py bank --help                             # every optio
 | `--levels 6-9` | ✓ | difficulty levels: a range or a list (`3,5,6`); default `3-6` |
 | `--topics "c02,litter"` | ✓ | only categories whose id or name matches (default: all categories) |
 | `--custom "topic"` | ✓ | add a topic that is looked up in the books (repeatable) |
-| `--types calculation,methods` | questions | question types: concept, calculation, application, methods, standards, analysis |
+| `--types concept,scenario` | questions | question type keys from your catalog (default: all catalogued types, or automatic if none) |
 | `--batch N` | ✓ | items requested per model call (cards: 8, max 20; questions: 4, max 8) |
 | `--out path.csv` | ✓ | bank file |
 | `--llm http://host:port`, `--model name` | ✓ | choose the LLM / model |
