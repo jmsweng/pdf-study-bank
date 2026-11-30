@@ -70,6 +70,8 @@ By default the apps look for an LLM at `http://localhost:18982`. Use `--llm http
 
 You can do this either **from the browser** (start `python study_app.py`, click **📚 Books** in the header, drop in your PDFs, and click **Catalog books**) or **from the command line**:
 
+![PDF Library dialog for uploading PDFs and editing categories](screenshots/books-dialog.png)
+
 Create a `books/` folder (it is gitignored, so it isn't in a fresh clone) and copy your PDFs into it, then:
 
 ```bash
@@ -299,7 +301,12 @@ A copy of every bank file is saved in `backups/` before anything is changed.
 To try them locally, click **Practice site ↗** in `study_app.py` (http://localhost:8000/site/), or run `cd docs && python -m http.server 8080` and open http://localhost:8080 (flashcards) or http://localhost:8080/questions.html (questions). The pages name themselves after your books' subject (from `docs/site.json`).
 
 - **Flashcards (`index.html`):** pick categories and a difficulty range, draw cards, accept/reject/edit them, and export an `.apkg` (built in the browser) or an Anki `.txt`. "Only fact-checked (✓) cards" draws only supported cards.
+
+![Flashcards view with difficulty slider, fact-check badges and verified book quote](screenshots/flashcards.png)
+
 - **Questions (`questions.html`):** **Practice** mode, with explanations after each answer and To do / Correct / Incorrect / Flagged tabs. **Practice test** mode gives a set number of questions, optionally timed (default 90 s each), with no explanations until the end. You then get your score, a breakdown by category, question type and level, and every question with its explanation. Progress is saved in each visitor's browser.
+
+![Practice questions view with choices, explanation, learning objective and fact-check evidence](screenshots/questions.png)
 
 ## Publishing on GitHub Pages
 
