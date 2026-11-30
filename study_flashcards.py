@@ -1543,7 +1543,15 @@ const HTML = `
     <div><label class="f" style="margin-top:4px" for="libCats">Categories</label><input id="libCats" type="number" min="2" max="40" value="12" style="width:100%"></div>
     <div><label class="f" style="margin-top:4px" for="libWorkers" title="Parallel LLM calls while reading (needs a server with parallel slots)">Workers</label><input id="libWorkers" type="number" min="1" max="8" value="1" style="width:100%"></div>
   </div>
-  <div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:8px;align-items:center">
+  <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:8px;align-items:center">
+    <label class="small" style="display:flex;gap:6px;align-items:center;color:var(--ink)" title="Uses a vision-capable LLM (e.g. Qwen-VL / --mmproj) to transcribe pages; skipped automatically for text-only models">
+      Vision OCR
+      <select id="libVisionOcr" style="padding:3px 7px;font-size:12px">
+        <option value="smart" selected>Smart (scanned, tables &amp; equations)</option>
+        <option value="all">All pages (highest fidelity)</option>
+        <option value="off">Off (text only)</option>
+      </select>
+    </label>
     <label class="small" style="display:flex;gap:6px;align-items:center;color:var(--ink)"><input type="checkbox" id="libRecat"> Re-generate categories</label>
     <label class="small" style="display:flex;gap:6px;align-items:center;color:var(--ink)"><input type="checkbox" id="libExtractOnly"> Extract text only (no LLM)</label>
     <span style="flex:1"></span>
@@ -1764,6 +1772,7 @@ async function startCatalog(extra){
         exam: $('#libExam').value.trim() || null,
         recategorize: $('#libRecat').checked,
         extract_only: $('#libExtractOnly').checked,
+        vision_ocr: $('#libVisionOcr').value || 'smart',
       }, extra || {})),
     });
     st.running = true; poll();

@@ -115,11 +115,12 @@ python catalog_books.py --categories-file topics.txt     # every chunk is sorted
 | see what's in the library | `python catalog_books.py --status` |
 | use bigger or smaller chunks | `python catalog_books.py --rechunk --chunk-chars 9000` (the books are read again) |
 | re-extract text from the PDFs (e.g. after installing PyMuPDF) | `python catalog_books.py --reextract` (the books are read again) |
+| transcribe every page with a vision LLM (highest fidelity for math/tables) | `python catalog_books.py --vision-ocr all` (or set **Vision OCR** in **📚 Books**) |
 | read faster on a server with parallel slots | `python catalog_books.py --workers 4` |
 
 **How long it takes:** one LLM call per chunk. A 600-page textbook is about 200 chunks, so at 5–10 seconds a call that's roughly 20–30 minutes per book. The sorting stage adds one call per 20 chunks.
 
-**Scanned books:** a PDF that is just page images has no text to extract. The cataloger warns about this. Run the file through OCR first (for example `ocrmypdf in.pdf out.pdf`), then put the OCR'd copy in `books/`.
+**Scanned books, tables & equations (Vision OCR):** When `pymupdf` is installed and your server is running a vision-capable model (such as Qwen-VL / Qwen3 multimodal, Gemma 3, or llama.cpp with `--mmproj`), cataloguing defaults to **Vision OCR: Smart** (`--vision-ocr smart`). It automatically detects scanned pages, tables, figures, and pages with garbled math, renders them as images, and asks the vision LLM to transcribe them (with LaTeX `$...$` equations and Markdown tables), caching each page in `library/text/`. You can switch to **All pages** (`--vision-ocr all`) for math-heavy textbooks or **Off** (`--vision-ocr off`) in **📚 Books** or on the CLI. If your loaded model is text-only, Vision OCR is skipped automatically with a single notice; for scanned PDFs with a text-only model, run `ocrmypdf in.pdf out.pdf` first.
 
 ## Step 2: the apps
 

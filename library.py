@@ -24,6 +24,7 @@ Requirements: Python 3.8+. Text extraction uses PyMuPDF if installed (best), els
 numbers come from PyMuPDF or pypdf.
 """
 
+import base64
 import hashlib
 import json
 import math
@@ -82,6 +83,82 @@ def engines():
 # ----------------------------------------------------------------------------
 # Text extraction
 # ----------------------------------------------------------------------------
+_MATH_CHARS = re.compile(r"[∑∫√∂±≤≥≠≈∞αβγδεζηθλμπρσφψωΔΣΩ×÷∈∉⊂⊃∪∩→←↔]")
+_BROKEN_GLYPHS = re.compile(r"[\ufffd\ue000-\uf8ff]")
+
+
+def _page_vision_reason(fitz_page, raw_text):
+    """Heuristic (PyMuPDF): why a page would benefit from vision OCR, or '' if normal text is fine."""
+    stripped = (raw_text or "").strip()
+    imgs = fitz_page.get_images(full=False) or []
+    drawings = fitz_page.get_drawings() or []
+    if len(stripped) < 40:
+        return "scanned" if (imgs or len(drawings) >= 5) else ""  # skip genuinely blank pages
+    if len(_BROKEN_GLYPHS.findall(raw_text)) >= 2:
+        return "garbled math"
+    lines = [l.strip() for l in raw_text.splitlines() if l.strip()]
+    short_lines = sum(1 for l in lines if len(l) <= 4)
+    if len(lines) >= 12 and short_lines >= 10 and (short_lines / len(lines)) >= 0.30:
+        return "equations/layout"
+    if len(_MATH_CHARS.findall(raw_text)) >= 6:
+        return "equations"
+    try:
+        tabs = fitz_page.find_tables()
+        if tabs and tabs.tables:
+            return "table"
+    except Exception:
+        pass
+    try:
+        p_area = max(1.0, abs(fitz_page.rect.width * fitz_page.rect.height))
+        for im in imgs:
+            for rect in fitz_page.get_image_rects(im[0]):
+                if abs(rect.width * rect.height) / p_area >= 0.18:
+                    return "figure/image"
+    except Exception:
+        pass
+    return ""
+
+
+def detect_vision_pages(path, mode="smart"):
+    """Return {page_n: reason} for pages that should be transcribed by a vision LLM.
+    mode: 'off' | 'smart' (scanned + tables/equations/figures) | 'all' (every non-blank page).
+    Requires PyMuPDF."""
+    if not fitz or mode == "off" or not path or not os.path.isfile(path):
+        return {}
+    out = {}
+    doc = fitz.open(path)
+    try:
+        for i, p in enumerate(doc):
+            raw = p.get_text("text") or ""
+            if mode == "all":
+                if len(raw.strip()) >= 10 or (p.get_images(full=False) or []) or len(p.get_drawings() or []) >= 5:
+                    out[i + 1] = "all"
+            else:
+                why = _page_vision_reason(p, raw)
+                if why:
+                    out[i + 1] = why
+    finally:
+        doc.close()
+    return out
+
+
+def render_page_b64(path, page_n, max_dim=1400):
+    """Render 1-based PDF page to a base64 JPEG (resized to <= max_dim on the longest side) for vision LLMs."""
+    if not fitz:
+        raise RuntimeError("Vision OCR requires PyMuPDF (pip install pymupdf).")
+    doc = fitz.open(path)
+    try:
+        page = doc[page_n - 1]
+        rect = page.rect
+        longest = max(rect.width, rect.height, 1.0)
+        zoom = min(150.0 / 72.0, max_dim / longest)
+        pix = page.get_pixmap(matrix=fitz.Matrix(zoom, zoom), alpha=False)
+        data = pix.tobytes("jpeg", jpg_quality=85)
+        return base64.b64encode(data).decode("ascii"), "image/jpeg"
+    finally:
+        doc.close()
+
+
 def _extract_fitz(path):
     doc = fitz.open(path)
     pages = []

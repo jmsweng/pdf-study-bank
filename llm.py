@@ -92,13 +92,50 @@ def detect_llm(preferred=None):
 
 
 def no_think(messages):
-    """Add Qwen3's '/no_think' soft switch to the last user message (other models ignore it)."""
+    """Add Qwen3's '/no_think' soft switch to the last user message (other models ignore it).
+    Handles both plain string content and multimodal list content (vision messages)."""
     out = [dict(m) for m in messages]
     for m in reversed(out):
         if m.get("role") == "user":
-            if "/no_think" not in m["content"]:
-                m["content"] = m["content"].rstrip() + "\n\n/no_think"
+            c = m.get("content")
+            if isinstance(c, list):
+                parts = [dict(p) if isinstance(p, dict) else p for p in c]
+                for p in reversed(parts):
+                    if isinstance(p, dict) and p.get("type") == "text":
+                        if "/no_think" not in (p.get("text") or ""):
+                            p["text"] = (p.get("text") or "").rstrip() + "\n\n/no_think"
+                        break
+                else:
+                    parts.append({"type": "text", "text": "/no_think"})
+                m["content"] = parts
+            elif isinstance(c, str) and "/no_think" not in c:
+                m["content"] = c.rstrip() + "\n\n/no_think"
             break
+    return out
+
+
+def _to_ollama_messages(messages):
+    """Convert OpenAI multimodal content lists into Ollama's {content, images} format."""
+    out = []
+    for m in messages:
+        c = m.get("content")
+        if not isinstance(c, list):
+            out.append(m)
+            continue
+        texts, imgs = [], []
+        for p in c:
+            if not isinstance(p, dict):
+                continue
+            if p.get("type") == "text":
+                texts.append(p.get("text") or "")
+            elif p.get("type") == "image_url":
+                url = (p.get("image_url") or {}).get("url") or ""
+                if ";base64," in url:
+                    imgs.append(url.split(";base64,", 1)[1])
+        nm = {"role": m.get("role", "user"), "content": "\n".join(texts)}
+        if imgs:
+            nm["images"] = imgs
+        out.append(nm)
     return out
 
 
@@ -151,13 +188,29 @@ def chat(base, model, messages, temperature=0.7, max_tokens=8192, think=None):
             raise RuntimeError(f"LLM returned HTTP {e.code}: {body}")
     # Ollama native fallback
     d = _post_with_fallback(base + "/api/chat", {
-        "model": model, "messages": messages, "stream": False,
+        "model": model, "messages": _to_ollama_messages(messages), "stream": False,
         "options": {"temperature": temperature, "num_predict": max_tokens},
     }, {} if think else {"think": False})
     text = (d.get("message") or {}).get("content") or ""
     if not text.strip():
         raise RuntimeError("The LLM returned an empty reply.")
     return text
+
+
+def chat_vision(base, model, prompt, image_b64, mime="image/jpeg", system=None, temperature=0.0, max_tokens=4096, think=None):
+    """Send an image + prompt to a vision-capable OpenAI-compatible server (or Ollama).
+    Works with Qwen-VL / Qwen3 multimodal, Gemma 3, Llama-Vision, etc."""
+    messages = []
+    if system:
+        messages.append({"role": "system", "content": system})
+    messages.append({
+        "role": "user",
+        "content": [
+            {"type": "image_url", "image_url": {"url": f"data:{mime};base64,{image_b64}"}},
+            {"type": "text", "text": prompt},
+        ],
+    })
+    return chat(base, model, messages, temperature=temperature, max_tokens=max_tokens, think=think)
 
 
 def _loads(s):

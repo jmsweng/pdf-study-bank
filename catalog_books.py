@@ -152,6 +152,165 @@ def extract_all(cat, books_dir, chunk_chars, rechunk=False, reextract=False, log
 
 
 # ----------------------------------------------------------------------------
+# 1b. Vision OCR (optional / smart default for scanned pages, tables & equations)
+# ----------------------------------------------------------------------------
+VISION_OCR_SYS = "You transcribe textbook pages accurately. Output ONLY the transcribed text, with no extra commentary."
+VISION_OCR_PROMPT = (
+    "Transcribe all readable content from this textbook page in natural reading order.\n"
+    "- Omit running headers, footers, and standalone page numbers.\n"
+    "- Write mathematical formulas and equations in LaTeX ($...$ inline, $$...$$ for display equations).\n"
+    "- Preserve tables as clean Markdown tables.\n"
+    "- If there is a figure or diagram with important labels or data, include a brief [Figure: ...] note.\n"
+    "- Output ONLY the transcribed text."
+)
+
+
+def _ocr_one_page(base, model, pdf_path, page_n, max_tokens):
+    b64, mime = library.render_page_b64(pdf_path, page_n)
+    raw = llm.chat_vision(base, model, VISION_OCR_PROMPT, b64, mime=mime,
+                          system=VISION_OCR_SYS, temperature=0.0, max_tokens=max_tokens)
+    text = re.sub(r"<think>.*?</think>", "", raw or "", flags=re.S | re.I).strip()
+    return text
+
+
+def _is_no_vision_error(msg):
+    m = (msg or "").lower()
+    return any(k in m for k in ("image", "vision", "mmproj", "multimodal", "unsupported", "http 400", "http 422", "does not support"))
+
+
+def vision_ocr_all(cat, base, model, mode="smart", workers=1, max_tokens=4096, log=say, stop_event=None, progress=None):
+    """Run vision-LLM OCR on flagged pages (mode: 'smart' | 'all' | 'off').
+    Results are cached per page in library/text/<book>.json (with ocr=True) so interrupted runs resume cleanly.
+    Gracefully skips if the loaded LLM does not support image input."""
+    if mode == "off":
+        return False
+    if not library.fitz:
+        log("Vision OCR skipped (install pymupdf to enable vision OCR for scanned pages, tables and equations).")
+        return False
+    tasks = []  # (bid, pdf_path, page_n, reason)
+    book_data = {}
+    for bid, b in sorted(cat["books"].items(), key=lambda x: x[1].get("file", "")):
+        if stop_event and stop_event.is_set():
+            return False
+        pdf_path = LIB.pdf_path(bid)
+        if not pdf_path or not os.path.isfile(pdf_path):
+            continue
+        data = LIB.load_text(bid)
+        flagged = library.detect_vision_pages(pdf_path, mode=mode)
+        if not flagged:
+            continue
+        by_n = data.get("by_n") or {p["n"]: p for p in data.get("pages", [])}
+        pending = [(n, why) for n, why in sorted(flagged.items()) if n in by_n and not by_n[n].get("ocr")]
+        if pending:
+            book_data[bid] = data
+            for n, why in pending:
+                tasks.append((bid, pdf_path, n, why))
+    if not tasks:
+        return False
+
+    reasons = Counter(why for *_, why in tasks)
+    summary = ", ".join(f"{n} {k}" for k, n in reasons.most_common())
+    log(f"Vision OCR ({mode}): {len(tasks)} page{'s' if len(tasks) != 1 else ''} flagged ({summary})"
+        + (f", {workers} at a time" if workers > 1 else "") + ".")
+    if progress:
+        progress(0, len(tasks))
+
+    # Probe the first page synchronously so text-only models fail fast with a single clear message
+    first = tasks[0]
+    try:
+        first_txt = _ocr_one_page(base, model, first[1], first[2], max_tokens)
+    except Exception as ex:
+        err = str(ex).splitlines()[0][:200]
+        if _is_no_vision_error(err):
+            log("Vision OCR skipped: the current model/server does not support image input "
+                "(load a vision model such as Qwen-VL / --mmproj to enable). Continuing with standard text extraction.")
+            return False
+        log(f"  [1/{len(tasks)}] {LIB.pages_label(first[0], first[2], first[2])} ({first[3]}): OCR failed ({err})")
+        first_txt = ""
+
+    changed_books = set()
+    done, last_save, lock = [0], [time.time()], threading.Lock()
+
+    def apply_result(bid, page_n, why, text, err=None):
+        done[0] += 1
+        if progress:
+            progress(done[0], len(tasks))
+        label = LIB.pages_label(bid, page_n, page_n)
+        if text:
+            data = book_data[bid]
+            p = data["by_n"][page_n]
+            p["text"] = text
+            p["ocr"] = True
+            p["ocr_reason"] = why
+            changed_books.add(bid)
+            log(f"  [{done[0]}/{len(tasks)}] {label} ({why}): OCR ok ({len(text)} chars)")
+        elif err:
+            log(f"  [{done[0]}/{len(tasks)}] {label} ({why}): OCR failed ({err})")
+        if time.time() - last_save[0] > 15:
+            for cb in list(changed_books):
+                LIB.save_text(cb, {k: v for k, v in book_data[cb].items() if k != "by_n"})
+            last_save[0] = time.time()
+
+    apply_result(first[0], first[2], first[3], first_txt)
+    rest = tasks[1:]
+    if rest and not (stop_event and stop_event.is_set()):
+        def work(t):
+            bid, pdf_path, page_n, why = t
+            if stop_event and stop_event.is_set():
+                return bid, page_n, why, "", "stopped"
+            try:
+                return bid, page_n, why, _ocr_one_page(base, model, pdf_path, page_n, max_tokens), None
+            except Exception as ex:
+                return bid, page_n, why, "", str(ex).splitlines()[0][:200]
+
+        pool = ThreadPoolExecutor(max_workers=max(1, workers))
+        futures = [pool.submit(work, t) for t in rest]
+        try:
+            for f in as_completed(futures):
+                if stop_event and stop_event.is_set():
+                    for fut in futures:
+                        fut.cancel()
+                    try:
+                        pool.shutdown(wait=False, cancel_futures=True)
+                    except TypeError:
+                        pool.shutdown(wait=False)
+                    break
+                bid, page_n, why, text, err = f.result()
+                if err == "stopped":
+                    continue
+                with lock:
+                    apply_result(bid, page_n, why, text, err)
+        except KeyboardInterrupt:
+            log("Stopping vision OCR: saving transcribed pages so far ...")
+            for f in futures:
+                f.cancel()
+            try:
+                pool.shutdown(wait=False, cancel_futures=True)
+            except TypeError:
+                pool.shutdown(wait=False)
+            for cb in changed_books:
+                LIB.save_text(cb, {k: v for k, v in book_data[cb].items() if k != "by_n"})
+            raise
+        pool.shutdown()
+
+    for cb in changed_books:
+        data = book_data[cb]
+        pages = data["pages"]
+        toc = [tuple(t) for t in data.get("toc", [])]
+        LIB.save_text(cb, {k: v for k, v in data.items() if k != "by_n"})
+        b = cat["books"][cb]
+        b["text_pages"] = sum(1 for p in pages if len(p["text"]) >= 40)
+        chunk_chars = b.get("chunk_chars") or library.CHUNK_CHARS
+        new_chunks = library.make_chunks(cb, pages, toc, chunk_chars)
+        cat["chunks"] = [c for c in cat["chunks"] if c["book"] != cb] + new_chunks
+    if changed_books:
+        order = {bid: i for i, bid in enumerate(sorted(cat["books"], key=lambda b: cat["books"][b]["file"]))}
+        cat["chunks"].sort(key=lambda c: (order.get(c["book"], 1e9), c["start"]))
+        LIB.save_catalog(cat)
+    return bool(changed_books)
+
+
+# ----------------------------------------------------------------------------
 # 2. Read every chunk
 # ----------------------------------------------------------------------------
 SUMMARY_SYS = ("You are a careful reader who catalogs textbooks for a study-question generator. You output ONLY valid JSON.")
@@ -695,15 +854,9 @@ class CatalogJob:
         usable = [c for c in cat["chunks"] if not c.get("skip")]
         recat = bool(o.get("recategorize"))
         reassign = bool(o.get("reassign"))
-        work = (any(not c.get("summary") for c in usable) or any(not c.get("category") for c in usable)
-                or not cat.get("categories") or recat or reassign)
-        if not work:
-            update_subject_and_abbrevs(cat, str(o["subject"]).strip() if o.get("subject") else None)
-            LIB.save_catalog(cat)
-            write_markdown(cat)
-            self.say("Nothing new to read: the library is already up to date.", "ok")
-            return
-
+        vision_mode = str(o.get("vision_ocr") or "smart").strip().lower()
+        if vision_mode not in ("smart", "all", "off"):
+            vision_mode = "smart"
         base = llm.detect_llm(llm.normalize_base(o.get("base_url")) if o.get("base_url") else None)
         if not base:
             raise RuntimeError("Could not reach an LLM. Start it or set its address in Settings.")
@@ -712,6 +865,26 @@ class CatalogJob:
         workers = max(1, min(8, int(o.get("workers") or 1)))
         target_cats = max(2, min(40, int(o.get("categories") or 12)))
         self.say(f"LLM: {base}   model: {model or '(server default)'}   thinking: {'on' if llm.THINKING else 'off'}")
+
+        if vision_mode != "off":
+            self.stage = "Vision OCR"
+            self.done = self.total = 0
+            if vision_ocr_all(cat, base, model, mode=vision_mode, workers=workers, max_tokens=max_tokens,
+                              log=self.say, stop_event=stop, progress=self.set_progress):
+                usable = [c for c in cat["chunks"] if not c.get("skip")]
+            if stop.is_set():
+                LIB.save_catalog(cat)
+                self.say("Stopped. Progress so far is saved — click Catalog books again to continue.", "warn")
+                return
+
+        work = (any(not c.get("summary") for c in usable) or any(not c.get("category") for c in usable)
+                or not cat.get("categories") or recat or reassign)
+        if not work:
+            update_subject_and_abbrevs(cat, str(o["subject"]).strip() if o.get("subject") else None)
+            LIB.save_catalog(cat)
+            write_markdown(cat)
+            self.say("Nothing new to read: the library is already up to date.", "ok")
+            return
 
         self.stage = "Reading chunks"
         read_all(cat, base, model, workers, max_tokens, log=self.say, stop_event=stop, progress=self.set_progress)
@@ -866,6 +1039,8 @@ def main():
     ap.add_argument("--chunk-chars", type=int, default=library.CHUNK_CHARS, help=f"chunk size in characters (default {library.CHUNK_CHARS})")
     ap.add_argument("--rechunk", action="store_true", help="split books into chunks again with --chunk-chars (re-extracts if a better PDF engine is now installed; chunks are read again)")
     ap.add_argument("--reextract", action="store_true", help="re-extract text from every PDF and re-chunk (chunks are read again)")
+    ap.add_argument("--vision-ocr", choices=["smart", "all", "off"], default="smart",
+                    help="use a vision-capable LLM to transcribe pages: smart (scanned + tables/equations, default), all (every page), or off")
     ap.add_argument("--workers", type=int, default=1, help="LLM calls at a time while reading (needs a server with parallel slots)")
     ap.add_argument("--llm", help="LLM base URL (default: auto-detect localhost:18982)")
     ap.add_argument("--model", help="model name (default: first model the server lists)")
@@ -900,7 +1075,7 @@ def main():
 
     usable = [c for c in cat["chunks"] if not c.get("skip")]
     work = (any(not c.get("summary") for c in usable) or any(not c.get("category") for c in usable)
-            or not cat.get("categories") or args.recategorize or args.reassign or args.categories_file)
+            or not cat.get("categories") or args.recategorize or args.reassign or args.categories_file or args.vision_ocr != "off")
     if not work:
         update_subject_and_abbrevs(cat, args.subject.strip() if args.subject else None)
         LIB.save_catalog(cat)
@@ -914,9 +1089,11 @@ def main():
     model = args.model or (llm.list_models(base) or [None])[0]
     say(f"LLM: {base}   model: {model or '(server default)'}   thinking: {'on' if llm.THINKING else 'off'}")
     try:
+        if args.vision_ocr != "off":
+            vision_ocr_all(cat, base, model, mode=args.vision_ocr, workers=args.workers, max_tokens=args.max_tokens)
         read_all(cat, base, model, args.workers, args.max_tokens)
     except KeyboardInterrupt:
-        sys.exit("Stopped. Run again to continue reading.")
+        sys.exit("Stopped. Run again to continue.")
     update_subject_and_abbrevs(cat, args.subject.strip() if args.subject else None)
 
     everything = args.reassign
